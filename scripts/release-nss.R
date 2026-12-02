@@ -13,8 +13,10 @@
 #                    the exact corpus it was built from.
 # NSS_RELEASES_ROOT  where releases go (see nss::nss_releases_root())
 # NSS_CHECK_BIN      the `nss` checker binary
-# NSS_RELEASE_ID     the release ID; today's date (YYYY.MM.DD) by default, with .N
-#                    added for a second release on the same day
+# NSS_RELEASE_ID     the release ID. By default today's date (YYYY.MM.DD), with .1,
+#                    .2 and so on added until no release of that ID exists in the
+#                    releases root; the probe runs before the export. A value set
+#                    here is used as given.
 #
 # This script is the only code that needs the `nss` package; uscogdata itself
 # does not depend on it. Install `nss` from a clone of the NSS standard's
@@ -38,20 +40,24 @@ year <- if (length(args) >= 1L) as.integer(args[[1]]) else 2022L
 # uscogdata.url option, then the public default.
 corpus <- uscogdata:::.resolve_url()
 is_local <- !grepl("^https?://", corpus)
-manifest_path <- if (is_local) {
-  file.path(sub("/$", "", corpus), "manifest.json")
-} else {
-  dest <- tempfile(fileext = ".json")
-  on.exit(unlink(dest), add = TRUE)
-  utils::download.file(paste0(corpus, "manifest.json"), dest,
-                       mode = "wb", quiet = TRUE)
-  dest
-}
-if (!file.exists(manifest_path)) stop("No manifest.json at ", corpus)
-manifest_sha <- digest::digest(manifest_path, algo = "sha256", file = TRUE)
-manifest <- jsonlite::read_json(manifest_path)
 
-release_id <- Sys.getenv("NSS_RELEASE_ID", format(Sys.Date(), "%Y.%m.%d"))
+# The release ID is settled first, before the export, so a second release on the
+# same day does not fail when nss_write_release() finds the folder taken.
+release_id <- uscogdata:::.nss_release_id(nss::nss_releases_root())
+
+# One fetch of manifest.json serves both the figures and the provenance. A
+# manifest TTL of 0 makes the session download the manifest when it opens
+# instead of reading a cached copy of up to an hour old. The session is opened
+# here, before anything is read, and the session keeps the SHA-256 of the bytes
+# it was served (of the file itself for a local corpus). The recorded hash and
+# every figure in the release then come from the same manifest, and the hash
+# matches the published file.
+Sys.setenv(USCOGDATA_MANIFEST_TTL_SECS = "0")
+uscogdata:::cog_close()
+uscogdata:::cog_open()
+manifest_sha <- uscogdata:::.uscogdata_env$manifest_sha256
+if (is.null(manifest_sha)) stop("No manifest.json at ", corpus)
+manifest <- uscogdata:::.uscogdata_env$manifest
 
 # --- the observations and measures -----------------------------------------
 obs <- cog_nss_observations(year, types = 0:3)
@@ -82,8 +88,8 @@ fy <- paste0("FY", year)
 for_models <- paste0(
 "# uscogdata ", release_id, ": what a model should know
 
-Each row is one government's direct expenditure in one category for one fiscal
-year (", fy, "), from the Civilytics U.S. Census of Governments finance corpus.
+Each row is one government's primary (own-service) expenditure in one category for
+one fiscal year (", fy, "), from the Civilytics U.S. Census of Governments finance corpus.
 
 ## What the measures are
 
@@ -92,11 +98,11 @@ year (", fy, "), from the Civilytics U.S. Census of Governments finance corpus.
 - `exp_education` is the sum of `exp_education_k_12`, `exp_higher_education` and
   `exp_other_education`.
 - `exp_excl_education` is the sum of every other category.
-- `exp_excl_education + exp_education` is a government's total direct
-  expenditure, the same total `cog_spending()` returns with
+- `exp_excl_education + exp_education` is a government's total primary
+  (own-service) expenditure, the same total `cog_spending()` returns with
   `expenditure_concept = \"primary\"` and `basis = \"harmonized\"`. It covers
-  operations, capital and assistance, and leaves out interest and insurance
-  benefits.
+  operations, capital and assistance, and leaves out interest, insurance
+  benefits and payments to other governments.
 - Amounts are nominal U.S. dollars, the unit `cog_spending()` returns. The corpus
   stores thousands of dollars, and the export multiplies by 1,000. Nothing is
   adjusted for inflation.
@@ -111,9 +117,13 @@ year (", fy, "), from the Civilytics U.S. Census of Governments finance corpus.
   and the standard requires them, so its rows are left out: ",
   n_without_period, " rows from ", n_govs_without, " governments.
 - A category a government did not report has no row. A missing row is not a zero.
-- An absent `exp_education` means the government reported no education spending.
-  Denver is one: its schools are a separate government that the corpus does not
-  hold.
+- Within this release's scope, an absent `exp_education` means the government
+  reported no education spending of its own. Denver reports none of its own: its
+  schools are a separate government that the corpus does not hold. Money a
+  government pays to other governments for education, such as a transfer to a
+  school district, is intergovernmental expenditure and is excluded from every
+  measure here, so a government whose education money goes that way also has no
+  `exp_education` row.
 
 ## How to read the evidence class
 
