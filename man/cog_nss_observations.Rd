@@ -16,8 +16,8 @@ default.}
 A tibble with one row per government, fiscal year and measure.
 }
 \description{
-Each government's direct expenditure by category, as \code{\link[=cog_spending]{cog_spending()}}
-returns it with \code{basis = "harmonized"} and \code{expenditure_concept = "primary"}, as a table with the NSS standard's observation columns. The measures are
+Each government's primary (own-service) expenditure by category, as
+\code{\link[=cog_spending]{cog_spending()}} returns it with \code{basis = "harmonized"} and \code{expenditure_concept = "primary"}, as a table with the NSS standard's observation columns. The measures are
 \verb{exp_<category>} for each spending category, \code{exp_education} (Education
 K-12, Higher Education and Other Education) and \code{exp_excl_education} (every
 other category). \code{exp_excl_education + exp_education} is the total that

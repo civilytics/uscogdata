@@ -149,9 +149,9 @@
   # real zero" governments this counter exists to count -- collapsing
   # n_units_collected back to n_units_reporting for precisely the case #36
   # was filed over.
-  if (!is.null(con) && !is.null(long_view) && length(expected_ids) > 0L) {
-    cohort_chr <- .sql_lit_chr(unique(expected_ids[!is.na(expected_ids) &
-                                                       nzchar(expected_ids)]))
+  cohort_ids <- unique(expected_ids[!is.na(expected_ids) & nzchar(expected_ids)])
+  if (!is.null(con) && !is.null(long_view) && length(cohort_ids) > 0L) {
+    cohort_chr <- .sql_lit_chr(cohort_ids)
     years_lit <- paste(years, collapse = ",")
     collected_q <- sprintf(
       "SELECT year, COUNT(DISTINCT canonical_govid) AS n

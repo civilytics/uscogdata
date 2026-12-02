@@ -1,7 +1,9 @@
 # Export of government fiscal observations in the NSS component standard
 # (version 0.1). See uscogdata#93.
 #
-# What is exported: each government's direct expenditure by category, as
+# What is exported: each government's primary (own-service) expenditure by
+# category (operations, capital and assistance; it leaves out interest,
+# insurance benefits and payments to other governments), as
 # cog_spending() returns it with `basis = "harmonized"` and
 # `expenditure_concept = "primary"`, in nominal U.S. dollars, one value per
 # government, fiscal year and category. Two sums sit beside the categories:
@@ -131,8 +133,8 @@
 
 #' Government fiscal observations in the NSS standard
 #'
-#' Each government's direct expenditure by category, as [cog_spending()]
-#' returns it with `basis = "harmonized"` and `expenditure_concept =
+#' Each government's primary (own-service) expenditure by category, as
+#' [cog_spending()] returns it with `basis = "harmonized"` and `expenditure_concept =
 #' "primary"`, as a table with the NSS standard's observation columns. The measures are
 #' `exp_<category>` for each spending category, `exp_education` (Education
 #' K-12, Higher Education and Other Education) and `exp_excl_education` (every
@@ -237,10 +239,10 @@ cog_nss_measures <- function(obs) {
   }
   description <- function(id) {
     base <- paste(
-      "Direct expenditure of a government for the fiscal year, in nominal",
-      "U.S. dollars: operations, capital and assistance, from the",
-      "Census of Governments finance corpus on its harmonized basis.",
-      "Interest and insurance benefits are not included."
+      "Primary (own-service) expenditure of a government for the fiscal year,",
+      "in nominal U.S. dollars: operations, capital and assistance, from the",
+      "Census of Governments finance corpus on its harmonized basis. It leaves",
+      "out interest, insurance benefits and payments to other governments."
     )
     scope <- switch(id,
       exp_education = "The sum of Education K-12, Higher Education and Other Education.",
@@ -263,4 +265,35 @@ cog_nss_measures <- function(obs) {
     describes = "government",
     weight_bases = list(NULL)
   )
+}
+
+#' The release ID for a release of this component
+#'
+#' An explicit `id` (the script's `NSS_RELEASE_ID`) is used as given. Otherwise
+#' the ID is the date as `YYYY.MM.DD`, with `.2`, `.3` and so on appended until
+#' no folder `<root>/<component>/<component>-<id>` exists, which is where
+#' `nss::nss_write_release()` writes. Probing happens before the export so a
+#' second release on the same day does not fail at the end of a full run.
+#'
+#' @param root The releases root.
+#' @param component The component name.
+#' @param id An explicit release ID, or `""` for the default.
+#' @param today The date the default ID is built from.
+#' @return A single string.
+#' @noRd
+.nss_release_id <- function(root, component = "uscogdata",
+                            id = Sys.getenv("NSS_RELEASE_ID", ""),
+                            today = Sys.Date()) {
+  if (length(id) == 1L && !is.na(id) && nzchar(id)) return(id)
+  base <- format(today, "%Y.%m.%d")
+  taken <- function(candidate) {
+    dir.exists(file.path(root, component, paste0(component, "-", candidate)))
+  }
+  candidate <- base
+  n <- 1L
+  while (taken(candidate)) {
+    n <- n + 1L
+    candidate <- paste0(base, ".", n)
+  }
+  candidate
 }

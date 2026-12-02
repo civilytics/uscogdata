@@ -209,3 +209,25 @@ test_that("n_units_collected uses the resolved basis's long view, not a hardcode
     expect_false(is.na(cov_peers$n_units_collected))
   })
 })
+
+test_that(".coverage_table() skips the lookup when every expected id is NA or empty (uscogdata#96)", {
+  con <- uscogdata:::.ensure_session()
+  fake_result <- data.frame(canonical_govid = character(0), year = integer(0))
+
+  for (ids in list(NA_character_, "", c(NA_character_, ""))) {
+    cov <- uscogdata:::.coverage_table(
+      fake_result, years = 2019L, n_expected = 1L,
+      con = con, long_view = "spending_long_harmonized",
+      expected_ids = ids
+    )
+    expect_true(is.na(cov$n_units_collected))
+  }
+
+  # NA and empty entries beside a real id are dropped; the real id is counted.
+  mixed <- uscogdata:::.coverage_table(
+    fake_result, years = 2019L, n_expected = 1L,
+    con = con, long_view = "spending_long_harmonized",
+    expected_ids = c(NA_character_, "", "011021100004")
+  )
+  expect_equal(mixed$n_units_collected, 1L)
+})
