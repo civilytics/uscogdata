@@ -13,6 +13,12 @@ file carries the reasoning and the pointers.
 
 ---
 
+## 2026-12-02 · api · FY2022 government finances exported in the NSS standard
+
+**Why:** the standard needs government observations. The package returns plain tables with no private dependency, so public CI passes; #96 corrected the measures' wording (primary, not direct, expenditure) and the recorded manifest hash.
+**Obligates:** #95 (common-functions measure); #92 (the undocumented S flag)
+**Refs:** #93, #94 (29470e9), #96, #97 (7036678), uscogdata-2026.12.02.1
+
 ## 2026-11-12 · corpus · remote sessions open in 0.4 s; fixture docs tracked; 8 names recovered upstream
 
 **Why:** Every remote session re-requested the same file metadata and re-read the same 3 MB of metadata tables. Caching both, with the tables checked against the manifest's sha256, cut session open from 5.6 s to 0.4 s after the first session. The missing names are Census's own placeholder, so the fix, and the record of the 58 that can't be fixed, live in the pipeline.
