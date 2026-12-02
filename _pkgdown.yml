@@ -40,6 +40,13 @@ reference:
       - cog_manifest
       - cog_explain
       - cog_mirror
+  - title: NSS export
+    desc: >
+      Government spending as observations and measures in the NSS component
+      standard.
+    contents:
+      - cog_nss_observations
+      - cog_nss_measures
 
 articles:
   - title: Concepts

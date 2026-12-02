@@ -162,7 +162,7 @@
       long_view, cohort_chr, years_lit
     )
     collected_df <- DBI::dbGetQuery(con, collected_q)
-    collected_map <- setNames(collected_df$n, as.integer(collected_df$year))
+    collected_map <- stats::setNames(collected_df$n, as.integer(collected_df$year))
     collected <- vapply(years, function(y) {
       val <- collected_map[as.character(y)]
       if (is.na(val)) 0L else as.integer(val)

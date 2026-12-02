@@ -1,5 +1,15 @@
 # uscogdata (development version)
 
+## Export in the NSS component standard
+
+`cog_nss_observations()` returns each government's direct expenditure by category
+as NSS 0.1 observations, with `exp_education` and `exp_excl_education` as sums,
+and `cog_nss_measures()` returns the matching measure catalog, both as plain tibbles
+with the standard's column names and types. `scripts/release-nss.R` checks them
+against the standard and writes them as a release. `evidence_class` follows the
+standard's crosswalk of `impute_flag`, whose FY2022 meanings are unconfirmed (#92). Only the release script
+needs the `nss` package; this package does not depend on it (#93).
+
 ## Faster sessions on the remote corpus
 
 Opening a session against the public corpus took about 5.6 seconds. It now takes
