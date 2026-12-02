@@ -13,8 +13,8 @@
 #                    the exact corpus it was built from.
 # NSS_RELEASES_ROOT  where releases go (see nss::nss_releases_root())
 # NSS_CHECK_BIN      the `nss` checker binary
-# NSS_RELEASE_ID     the release ID. By default today's date (YYYY.MM.DD), with .2,
-#                    .3 and so on added until no release of that ID exists in the
+# NSS_RELEASE_ID     the release ID. By default today's date (YYYY.MM.DD), with .1,
+#                    .2 and so on added until no release of that ID exists in the
 #                    releases root; the probe runs before the export. A value set
 #                    here is used as given.
 #
@@ -48,21 +48,16 @@ release_id <- uscogdata:::.nss_release_id(nss::nss_releases_root())
 # One fetch of manifest.json serves both the figures and the provenance. A
 # manifest TTL of 0 makes the session download the manifest when it opens
 # instead of reading a cached copy of up to an hour old. The session is opened
-# here, before anything is read, and the SHA-256 is taken from the manifest file
-# that session read: the corpus's own file for a local corpus, the copy the
-# session just wrote to its cache for a remote one. The recorded hash and every
-# figure in the release then come from the same manifest.
+# here, before anything is read, and the session keeps the SHA-256 of the bytes
+# it was served (of the file itself for a local corpus). The recorded hash and
+# every figure in the release then come from the same manifest, and the hash
+# matches the published file.
 Sys.setenv(USCOGDATA_MANIFEST_TTL_SECS = "0")
 uscogdata:::cog_close()
 uscogdata:::cog_open()
-manifest_path <- if (is_local) {
-  file.path(sub("/$", "", corpus), "manifest.json")
-} else {
-  file.path(uscogdata:::.uscogdata_env$cache_dir, "manifest.json")
-}
-if (!file.exists(manifest_path)) stop("No manifest.json at ", corpus)
-manifest_sha <- digest::digest(manifest_path, algo = "sha256", file = TRUE)
-manifest <- jsonlite::read_json(manifest_path)
+manifest_sha <- uscogdata:::.uscogdata_env$manifest_sha256
+if (is.null(manifest_sha)) stop("No manifest.json at ", corpus)
+manifest <- uscogdata:::.uscogdata_env$manifest
 
 # --- the observations and measures -----------------------------------------
 obs <- cog_nss_observations(year, types = 0:3)
@@ -123,12 +118,12 @@ one fiscal year (", fy, "), from the Civilytics U.S. Census of Governments finan
   n_without_period, " rows from ", n_govs_without, " governments.
 - A category a government did not report has no row. A missing row is not a zero.
 - Within this release's scope, an absent `exp_education` means the government
-  reported no education spending of its own. Money a government pays to other
-  governments for education, such as a transfer to a school district, is
-  intergovernmental expenditure and is excluded from every measure here, so a
-  government whose education money goes that way has no `exp_education` row.
-  Denver is one: its schools are a separate government that the corpus does not
-  hold.
+  reported no education spending of its own. Denver reports none of its own: its
+  schools are a separate government that the corpus does not hold. Money a
+  government pays to other governments for education, such as a transfer to a
+  school district, is intergovernmental expenditure and is excluded from every
+  measure here, so a government whose education money goes that way also has no
+  `exp_education` row.
 
 ## How to read the evidence class
 

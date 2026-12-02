@@ -2,13 +2,13 @@
 
 ## Export in the NSS component standard
 
-`cog_nss_observations()` returns each government's primary (own-service) expenditure by category
-as NSS 0.1 observations, with `exp_education` and `exp_excl_education` as sums,
+`cog_nss_observations()` returns each government's primary (own-service) expenditure by
+category as NSS 0.1 observations, with `exp_education` and `exp_excl_education` as sums,
 and `cog_nss_measures()` returns the matching measure catalog, both as plain tibbles
-with the standard's column names and types. `scripts/release-nss.R` checks them
-against the standard and writes them as a release. `evidence_class` follows the
-standard's crosswalk of `impute_flag`, whose FY2022 meanings are unconfirmed (#92). Only the release script
-needs the `nss` package; this package does not depend on it (#93).
+with the standard's column names and types. `scripts/release-nss.R` checks them against
+the standard and writes them as a release. `evidence_class` follows the standard's
+crosswalk of `impute_flag`, whose FY2022 meanings are unconfirmed (#92). Only the
+release script needs the `nss` package; this package does not depend on it (#93).
 
 The measures cover primary (own-service) expenditure: operations, capital and
 assistance. They leave out interest, insurance benefits and payments to other
@@ -18,9 +18,11 @@ expenditure", which in this package and in the Census's usage also includes
 interest and insurance benefits; the descriptions and `for_models.md` now say
 primary (own-service) expenditure (#96).
 
-`scripts/release-nss.R` now adds `.2`, `.3` and so on to the default release ID
-when that ID is already in the releases root, and it records the SHA-256 of the
-same `manifest.json` the session read, not of a second download (#96).
+`scripts/release-nss.R` now adds `.1`, `.2` and so on to the default release ID
+when that ID is already in the releases root. It records the SHA-256 of the
+`manifest.json` bytes the session was served, not of a second download. The
+session also caches the manifest byte for byte, where it used to add a trailing
+newline (#96).
 
 `.coverage_table()` skips the `n_units_collected` lookup when every expected ID is
 `NA` or empty, as documented, instead of sending DuckDB an empty `IN ()` (#96).

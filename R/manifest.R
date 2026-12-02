@@ -72,10 +72,13 @@
     if (!file.exists(local_manifest)) {
       cli::cli_abort("Local fixture has no manifest.json at {local_manifest}")
     }
-    return(tryCatch(
+    parsed <- tryCatch(
       jsonlite::fromJSON(local_manifest, simplifyVector = FALSE),
       error = function(e) .abort_invalid_manifest(source = local_manifest, parse_error = e)
-    ))
+    )
+    .uscogdata_env$manifest_sha256 <-
+      digest::digest(local_manifest, algo = "sha256", file = TRUE)
+    return(parsed)
   }
 
   cache_path <- file.path(cache_dir, "manifest.json")
@@ -89,13 +92,19 @@
   # such poisoned caches as if they were missing so the next call recovers.
   if (cache_fresh) {
     parsed <- .try_parse_manifest_file(cache_path)
-    if (!is.null(parsed)) return(parsed)
+    if (!is.null(parsed)) {
+      # The cache holds the served bytes exactly (written with writeBin below).
+      .uscogdata_env$manifest_sha256 <-
+        digest::digest(cache_path, algo = "sha256", file = TRUE)
+      return(parsed)
+    }
   }
 
   resp <- httr2::request(paste0(url, "manifest.json")) |>
     httr2::req_error(is_error = function(r) httr2::resp_status(r) >= 400) |>
     httr2::req_perform()
-  body <- httr2::resp_body_string(resp)
+  raw_body <- httr2::resp_body_raw(resp)
+  body <- rawToChar(raw_body)
 
   # Parse BEFORE persisting. If the server returned HTML / a login page /
   # any non-JSON body with a 2xx status, we must not write it to the cache.
@@ -117,8 +126,14 @@
   if (!dir.exists(cache_dir)) dir.create(cache_dir, recursive = TRUE)
   tmp <- paste0(cache_path, ".tmp.", Sys.getpid())
   on.exit(if (file.exists(tmp)) unlink(tmp), add = TRUE)
-  writeLines(body, tmp)
-  file.rename(tmp, cache_path)
+  # writeBin keeps the served bytes exactly; writeLines would add a newline and
+  # the cache (and any hash of it) would no longer match the published file.
+  writeBin(raw_body, tmp)
+  if (!file.rename(tmp, cache_path)) {
+    cli::cli_abort("Could not move the manifest into the cache at {cache_path}.")
+  }
+  .uscogdata_env$manifest_sha256 <- digest::digest(raw_body, algo = "sha256",
+                                                   serialize = FALSE)
   parsed
 }
 

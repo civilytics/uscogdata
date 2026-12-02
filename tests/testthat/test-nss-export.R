@@ -129,7 +129,7 @@ test_that("a measure with no catalog category is named in the error", {
                "exp_not_a_category", class = "uscogdata_nss_unknown_measure")
 })
 
-test_that("the release ID is the date, with .N added until the folder is free", {
+test_that("the release ID is the date, with .1, .2 and so on added until the folder is free", {
   root <- withr::local_tempdir()
   day <- as.Date("2026-12-02")
   taken <- function(id) {
@@ -138,9 +138,9 @@ test_that("the release ID is the date, with .N added until the folder is free", 
   }
   expect_equal(.nss_release_id(root, id = "", today = day), "2026.12.02")
   taken("2026.12.02")
+  expect_equal(.nss_release_id(root, id = "", today = day), "2026.12.02.1")
+  taken("2026.12.02.1")
   expect_equal(.nss_release_id(root, id = "", today = day), "2026.12.02.2")
-  taken("2026.12.02.2")
-  expect_equal(.nss_release_id(root, id = "", today = day), "2026.12.02.3")
   # another day, and another component, are unaffected
   expect_equal(.nss_release_id(root, id = "", today = as.Date("2026-12-03")),
                "2026.12.03")

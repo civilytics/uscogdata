@@ -167,3 +167,43 @@ test_that("cog_open succeeds against a doctored schema_version 4 corpus (dual-ac
     ) %in% views))
   })
 })
+
+test_that("the recorded manifest hash is the hash of the served body (uscogdata#96)", {
+  uscogdata:::cog_close()
+  on.exit(uscogdata:::cog_close(), add = TRUE)
+
+  # No trailing newline, as a served file may have none.
+  served <- charToRaw('{"schema_version": 7, "built_at": "2026-01-01T00:00:00Z"}')
+  local_mocked_bindings(
+    req_perform = function(req, ...) httr2::response(status_code = 200L, body = served),
+    .package = "httr2"
+  )
+  cache <- withr::local_tempdir()
+  withr::local_envvar(USCOGDATA_MANIFEST_TTL_SECS = "0")
+
+  m <- uscogdata:::.fetch_or_cache_manifest("https://corpus.test/", cache)
+  expect_equal(m$schema_version, 7L)
+  want <- digest::digest(served, algo = "sha256", serialize = FALSE)
+  expect_equal(uscogdata:::.uscogdata_env$manifest_sha256, want)
+  # The cache holds the served bytes exactly, so hashing it gives the same hash.
+  expect_identical(readBin(file.path(cache, "manifest.json"), "raw", 1000L), served)
+  expect_equal(digest::digest(file.path(cache, "manifest.json"), algo = "sha256",
+                              file = TRUE), want)
+
+  # A fresh cache read records the same hash.
+  assign("manifest_sha256", NULL, envir = uscogdata:::.uscogdata_env)
+  withr::local_envvar(USCOGDATA_MANIFEST_TTL_SECS = "3600")
+  uscogdata:::.fetch_or_cache_manifest("https://corpus.test/", cache)
+  expect_equal(uscogdata:::.uscogdata_env$manifest_sha256, want)
+})
+
+test_that("a local corpus records the hash of its manifest file (uscogdata#96)", {
+  skip_if_no_corpus()
+  uscogdata:::cog_close()
+  on.exit(uscogdata:::cog_close(), add = TRUE)
+  path <- fixture_corpus_path()
+  uscogdata:::.fetch_or_cache_manifest(path, withr::local_tempdir())
+  expect_equal(uscogdata:::.uscogdata_env$manifest_sha256,
+               digest::digest(file.path(path, "manifest.json"),
+                              algo = "sha256", file = TRUE))
+})

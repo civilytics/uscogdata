@@ -270,7 +270,7 @@ cog_nss_measures <- function(obs) {
 #' The release ID for a release of this component
 #'
 #' An explicit `id` (the script's `NSS_RELEASE_ID`) is used as given. Otherwise
-#' the ID is the date as `YYYY.MM.DD`, with `.2`, `.3` and so on appended until
+#' the ID is the date as `YYYY.MM.DD`, with `.1`, `.2` and so on appended until
 #' no folder `<root>/<component>/<component>-<id>` exists, which is where
 #' `nss::nss_write_release()` writes. Probing happens before the export so a
 #' second release on the same day does not fail at the end of a full run.
@@ -290,7 +290,7 @@ cog_nss_measures <- function(obs) {
     dir.exists(file.path(root, component, paste0(component, "-", candidate)))
   }
   candidate <- base
-  n <- 1L
+  n <- 0L
   while (taken(candidate)) {
     n <- n + 1L
     candidate <- paste0(base, ".", n)
