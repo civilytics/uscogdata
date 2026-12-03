@@ -30,7 +30,16 @@ U.S. dollars. No population is exported.
 \code{S} are \code{source_adjusted}. A sum takes the weakest class among its items.
 \code{status_native} holds the distinct flags of the items, sorted and joined by
 \verb{;}. A flag outside the crosswalk stops the export with an error naming it.
-The flags' FY2022 meanings are unconfirmed (uscogdata#92).
+
+The Census Bureau labels the flags in the technical documentation shipped with
+each year's Individual Unit File, in the table "Imputation Type/Item Data
+Flags": \code{A} "Analyst correction", \code{I} "Imputed", \code{M} "Unknown", \code{N} "Not
+applicable", \code{R} "Reported" and \code{S} "Alternative source". The same labels
+appear in the documentation for FY2017 to FY2024, read on 2026-12-02; \code{M} and
+\code{N} are not listed in every year. The Bureau gives only the labels: it does
+not say which sources "Alternative source" covers or how an item was imputed.
+The documentation is the PDF inside
+\verb{https://www2.census.gov/programs-surveys/gov-finances/tables/<year>/<year>_Individual_Unit_File.zip}.
 
 A government-year with no fiscal year end has no period, and the standard
 requires one, so its rows are left out and counted in the \code{n_without_period}
