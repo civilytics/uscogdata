@@ -159,8 +159,9 @@ and \code{provenance$scope$cohort} carries \code{state}, \code{type} and
 \item{fiscal_period}{If \code{TRUE}, add four columns to every row:
 \code{fiscal_year_end} (the government's fiscal year end that survey year, an
 MMDD integer such as \code{630}), \code{fiscal_year_end_inferred} (\code{TRUE} where the
-corpus recorded only a month, read as that month's last day), and \code{period_start} and \code{period_end} (Dates,
-inclusive), the calendar months the row covers. \code{year} is the Census
+corpus recorded only a month, read as that month's last day), and
+\code{period_start} and \code{period_end} (Dates, inclusive), the calendar months
+the row covers. \code{year} is the Census
 survey year, which covers different months for different governments;
 see "The survey-year rule" in \code{\link[=cog_fiscal_periods]{cog_fiscal_periods()}}. The columns come
 from each government-year's own \code{fiscal_year_end}, so a change of fiscal

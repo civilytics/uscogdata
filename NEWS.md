@@ -91,6 +91,13 @@ in calendar year Y. It changes the months for three states, Alabama and Michigan
 lists them as exceptions to the June 30 window, and the published corpus agrees for
 survey year 2020. The same documentation lists the District of Columbia, so it gets
 the state rule too, although the data has not confirmed it.
+
+Where the corpus has no usable year end, the period is `NA`. Measured on 2026-12-03,
+that is 99% of government-years in FY1993, 11% in FY1987, 6% in FY1978, 5% to 6% in
+FY1988 to FY1990, and 3% to 14% in FY1967 to FY1976; every other year is under 3%. In
+FY1973 to FY1976 most governments record only a month (1 to 12). That is read as the
+month's last day and flagged in `fiscal_year_end_inferred`. `?cog_fiscal_periods` has
+the details.
 ## `cog_suggestions()` builds coverage suggestions without a second verb call
 
 `cog_spending()` and `cog_revenue()` attach harmonization-recipe suggestions as
