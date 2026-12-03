@@ -6,9 +6,10 @@
 # insurance benefits and payments to other governments), as
 # cog_spending() returns it with `basis = "harmonized"` and
 # `expenditure_concept = "primary"`, in nominal U.S. dollars, one value per
-# government, fiscal year and category. Two sums sit beside the categories:
-# `exp_education` (Education K-12, Higher Education, Other Education) and
-# `exp_excl_education` (every other category).
+# government, fiscal year and category. Three sums sit beside the categories:
+# `exp_education` (Education K-12, Higher Education, Other Education),
+# `exp_excl_education` (every other category) and `exp_common_functions` (ten
+# categories most city governments perform, uscogdata#95).
 #
 # The functions return plain tibbles with the standard's column names and
 # types. Checking them against the standard and writing a release is done by
@@ -17,6 +18,16 @@
 
 .nss_education_categories <- c("Education K-12", "Higher Education",
                                "Other Education")
+
+# The categories `exp_common_functions` sums (uscogdata#95): functions most city
+# governments perform, so that a city is not ranked high for running a hospital, a
+# utility or a school system. The list is this package's own. It was compared with two
+# published lists, cited in `cog_nss_observations()`'s documentation.
+.nss_common_function_categories <- c(
+  "Police", "Fire", "Highways", "Parks & Recreation", "Libraries",
+  "Sewerage & Solid Waste", "General Government", "Housing & Community",
+  "Protective Inspection", "Judicial & Legal"
+)
 
 # impute_flag -> evidence_class, from the frozen 0.1 crosswalk of the standard
 # (vocab/crosswalk/uscogdata.csv). The Census Bureau's technical documentation for
@@ -113,11 +124,9 @@
                    by = c("year", "canonical_govid", "category"))
 }
 
-#' Add the two education sums to the category rows.
+#' One summed measure per (year, government, group) of category rows.
 #' @noRd
-.nss_add_sums <- function(rows) {
-  rows$group <- ifelse(rows$category %in% .nss_education_categories,
-                       "exp_education", "exp_excl_education")
+.nss_sum_groups <- function(rows) {
   sums <- dplyr::summarise(
     dplyr::group_by(rows, .data$year, .data$canonical_govid, .data$group),
     value = sum(.data$value),
@@ -128,6 +137,20 @@
     .groups = "drop"
   )
   names(sums)[names(sums) == "group"] <- "measure"
+  sums
+}
+
+#' Add the summed measures to the category rows: the two education sums, which
+#' between them hold every category once, and the common-functions sum, which holds
+#' ten of the categories again.
+#' @noRd
+.nss_add_sums <- function(rows) {
+  rows$group <- ifelse(rows$category %in% .nss_education_categories,
+                       "exp_education", "exp_excl_education")
+  by_education <- .nss_sum_groups(rows)
+  common <- rows[rows$category %in% .nss_common_function_categories, , drop = FALSE]
+  common$group <- rep("exp_common_functions", nrow(common))
+  sums <- dplyr::bind_rows(by_education, .nss_sum_groups(common))
   rows$measure <- .nss_measure_id(rows$category)
   rows$group <- NULL
   dplyr::bind_rows(rows[names(sums)], sums)
@@ -139,11 +162,49 @@
 #' [cog_spending()] returns it with `basis = "harmonized"` and `expenditure_concept =
 #' "primary"`, as a table with the NSS standard's observation columns. The measures are
 #' `exp_<category>` for each spending category, `exp_education` (Education
-#' K-12, Higher Education and Other Education) and `exp_excl_education` (every
-#' other category). `exp_excl_education + exp_education` is the total that
-#' `cog_spending(category = "All Categories")` returns. Amounts are nominal
-#' U.S. dollars. No population is exported.
+#' K-12, Higher Education and Other Education), `exp_excl_education` (every
+#' other category) and `exp_common_functions`. `exp_excl_education +
+#' exp_education` is the total that `cog_spending(category = "All Categories")`
+#' returns. Amounts are nominal U.S. dollars. No population is exported.
 #'
+#' @section Common functions:
+#' `exp_common_functions` is the sum of ten categories most city governments
+#' perform: Police, Fire, Highways, Parks & Recreation, Libraries, Sewerage &
+#' Solid Waste, General Government, Housing & Community, Protective Inspection,
+#' and Judicial & Legal. It is for comparing cities, where total spending mostly
+#' shows which services a government runs: a city that runs a hospital, a
+#' utility, a transit system or its schools spends far more per resident than
+#' one whose county or special districts do. The ten categories are already in
+#' `exp_excl_education`, so `exp_common_functions` is not added to a total.
+#'
+#' The sum is over the categories a government reports. A government that does
+#' not run one of the ten, such as a city whose county runs the courts, shows
+#' less, and the per-category measures show which are present.
+#'
+#' The list is this package's own. Two published lists were considered:
+#'
+#' * The Pew Charitable Trusts, *The Cost of Local Government in Philadelphia*
+#'   (2019), groups as "Municipal": police, fire, solid waste management,
+#'   inspection and regulation, parking, highways, parks and recreation, and
+#'   libraries.
+#'   <https://www.pew.org/-/media/assets/2019/03/pri_the_cost_of_local_government_in_philadelphia_report.pdf>
+#' * Harvey E. Brazer, *City Expenditures in the United States* (National
+#'   Bureau of Economic Research, 1959), Appendix A, names as "common"
+#'   functions: police and fire protection, streets and highways, sanitation,
+#'   health other than hospitals, recreation, general control, and general
+#'   public buildings. <https://www.nber.org/system/files/chapters/c9204/c9204.pdf>
+#'
+#' The list here is used because it names more functions than either, and each
+#' of the ten is also published as its own measure. Against Pew's it adds
+#' sewerage, general government, housing and community, and judicial and
+#' legal, and leaves out parking. Sewerage and solid waste are one category in
+#' this package, so both are counted; Pew counts solid waste only. The Census
+#' Bureau's *City Government Finances* reports for 1964, 1966, 1970, 1974, 1983
+#' and 1992 and its 2006 *Government Finance and Employment Classification
+#' Manual* were searched on 2026-12-02 for a definition of common functions, and
+#' none was found.
+#'
+#' @section Evidence class:
 #' `evidence_class` follows the standard's crosswalk of `impute_flag`: `R` is
 #' `administrative_count`, `I` is `official_modeled_estimate`, and `A`, `M` and
 #' `S` are `source_adjusted`. A sum takes the weakest class among its items.
@@ -232,7 +293,14 @@ cog_nss_measures <- function(obs) {
   cats <- unique(cats$category[cats$category_type == "expenditure" &
                                  cats$category != "All Categories"])
   names(cats) <- .nss_measure_id(cats)
-  sums <- c("exp_education", "exp_excl_education")
+  sums <- c("exp_education", "exp_excl_education", "exp_common_functions")
+  missing_common <- setdiff(.nss_common_function_categories, cats)
+  if (length(missing_common) > 0L) {
+    cli::cli_abort(
+      "The common-functions list names categor{?y/ies} the corpus does not define: {.val {missing_common}}.",
+      class = "uscogdata_nss_unknown_category"
+    )
+  }
   unknown <- setdiff(ids, c(names(cats), sums))
   if (length(unknown) > 0L) {
     cli::cli_abort(
@@ -245,6 +313,7 @@ cog_nss_measures <- function(obs) {
     switch(id,
       exp_education = "Education expenditure",
       exp_excl_education = "Expenditure excluding education",
+      exp_common_functions = "Common-functions expenditure",
       paste(cats[[id]], "expenditure")
     )
   }
@@ -258,6 +327,13 @@ cog_nss_measures <- function(obs) {
     scope <- switch(id,
       exp_education = "The sum of Education K-12, Higher Education and Other Education.",
       exp_excl_education = "The sum of every category except Education K-12, Higher Education and Other Education.",
+      exp_common_functions = paste0(
+        "The sum of ten categories most city governments perform: ",
+        paste(.nss_common_function_categories, collapse = ", "),
+        ". It is the sum of those a government reports, so a government that does not ",
+        "run one of them, such as a city whose county runs the courts, shows less. ",
+        "The list is this package's own."
+      ),
       paste("The category is", cats[[id]], "as the corpus defines it.")
     )
     paste(base, scope)

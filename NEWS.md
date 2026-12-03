@@ -2,6 +2,14 @@
 
 ## Export in the NSS component standard
 
+`cog_nss_observations()` adds `exp_common_functions`, the sum of ten categories most
+city governments perform (police, fire, highways, parks and recreation, libraries,
+sewerage and solid waste, general government, housing and community, protective
+inspection, and judicial and legal), for comparing cities whose totals differ mostly by
+which services they run. It sums the categories a government reports. The list is this
+package's own; `?cog_nss_observations` cites the two published lists it was compared
+with and says how it differs (#95).
+
 `cog_nss_observations()` returns each government's primary (own-service) expenditure by
 category as NSS 0.1 observations, with `exp_education` and `exp_excl_education` as sums,
 and `cog_nss_measures()` returns the matching measure catalog, both as plain tibbles
