@@ -6,7 +6,9 @@
 city governments perform (police, fire, highways, parks and recreation, libraries,
 sewerage and solid waste, general government, housing and community, protective
 inspection, and judicial and legal), for comparing cities whose totals differ mostly by
-which services they run. It sums the categories a government reports. The list is this
+which services they run. Of General Government it counts financial administration,
+central staff services and general public buildings, and leaves out the residual "Other
+and Unallocable". It sums the categories a government reports. The list is this
 package's own; `?cog_nss_observations` cites the two published lists it was compared
 with and says how it differs (#95).
 

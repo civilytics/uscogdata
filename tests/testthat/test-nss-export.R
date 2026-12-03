@@ -116,38 +116,67 @@ test_that("the common-functions list is ten categories the corpus defines", {
   expect_true(all(.nss_common_function_categories %in% cog_categories()$category))
 })
 
-test_that("exp_common_functions is the sum of the common-function categories reported", {
+# What each fixture government adds to the measure from General Government: three of
+# the category's Census functions, read item by item.
+fixture_core <- function() {
+  dplyr::bind_rows(lapply(0:3, .nss_function_amounts, years = 2020,
+                          category = "General Government",
+                          functions = c("23", "29", "31")))
+}
+
+test_that("the item-level read of a category agrees with the category's own amount", {
+  skip_if_no_corpus()
+  obs <- fixture_obs()
+  whole <- dplyr::bind_rows(lapply(0:3, .nss_function_amounts, years = 2020,
+                                   category = "General Government"))
+  gg <- obs[obs$measure == "exp_general_government", ]
+  at <- match(gg$unit_id, whole$canonical_govid)
+  expect_false(anyNA(at))
+  expect_equal(whole$value[at], gg$value, tolerance = 1e-9)
+})
+
+test_that("exp_common_functions is nine categories whole and three functions of general government", {
   skip_if_no_corpus()
   obs <- fixture_obs()
   common <- obs[obs$measure == "exp_common_functions", ]
   expect_gt(nrow(common), 0L)
   expect_false(anyDuplicated(common[c("unit_id", "period")]) > 0L)
-  parts <- obs[obs$measure %in% common_ids, ]
-  want <- tapply(parts$value, paste(parts$unit_id, parts$period), sum)
-  got <- stats::setNames(common$value, paste(common$unit_id, common$period))
-  expect_setequal(names(got), names(want))
-  expect_equal(unname(got[names(want)]), as.numeric(want), tolerance = 1e-9)
+  nine <- obs[obs$measure %in% setdiff(common_ids, "exp_general_government"), ]
+  core <- fixture_core()
+  parts <- c(tapply(nine$value, nine$unit_id, sum))
+  add <- stats::setNames(core$value, core$canonical_govid)
+  # A government with no fiscal year end has no rows in the export at all.
+  add <- add[names(add) %in% obs$unit_id]
+  ids <- union(names(parts), names(add))
+  want <- vapply(ids, function(i) sum(parts[i], add[i], na.rm = TRUE), numeric(1))
+  got <- stats::setNames(common$value, common$unit_id)
+  expect_setequal(names(got), ids)
+  expect_equal(unname(got[ids]), unname(want), tolerance = 1e-9)
 })
 
-test_that("a government missing a common function gets the sum of the ones it reports", {
-  skip_if_no_corpus()
-  obs <- fixture_obs()
-  parts <- obs[obs$measure %in% common_ids, ]
-  n <- tapply(parts$measure, parts$unit_id, function(m) length(unique(m)))
-  short <- names(n)[n < length(common_ids)]
-  skip_if(length(short) == 0L, "every fixture government reports all ten")
-  one <- short[[1]]
-  expect_equal(obs$value[obs$unit_id == one & obs$measure == "exp_common_functions"],
-               sum(parts$value[parts$unit_id == one]), tolerance = 1e-9)
-})
-
-test_that("exp_common_functions takes the weakest class and every flag of its items", {
+test_that("exp_common_functions leaves out the unallocable part of general government", {
   skip_if_no_corpus()
   obs <- fixture_obs()
   b <- obs[obs$unit_id == "252025128108", ]
-  parts <- b[b$measure %in% common_ids, ]
+  ten <- sum(b$value[b$measure %in% common_ids])
+  common <- b$value[b$measure == "exp_common_functions"]
+  core <- fixture_core()
+  left_out <- b$value[b$measure == "exp_general_government"] -
+    core$value[core$canonical_govid == "252025128108"]
+  expect_gt(left_out, 0)
+  expect_equal(ten - common, left_out, tolerance = 1e-9)
+})
+
+test_that("exp_common_functions takes the weakest class and every flag of the items it counts", {
+  skip_if_no_corpus()
+  obs <- fixture_obs()
+  b <- obs[obs$unit_id == "252025128108", ]
+  nine <- b[b$measure %in% setdiff(common_ids, "exp_general_government"), ]
+  core <- fixture_core()
+  flags <- unlist(strsplit(c(nine$status_native,
+                             core$flags[core$canonical_govid == "252025128108"]),
+                           ";", fixed = TRUE))
   common <- b[b$measure == "exp_common_functions", ]
-  flags <- unlist(strsplit(parts$status_native, ";", fixed = TRUE))
   expect_equal(common$status_native, .nss_flag_native(flags))
   expect_equal(common$evidence_class, .nss_flag_class(flags))
 })
@@ -163,6 +192,7 @@ test_that("the catalog describes exp_common_functions by its ten categories", {
     expect_match(row$description, category, fixed = TRUE)
   }
   expect_match(row$description, "reports", fixed = TRUE)
+  expect_match(row$description, "Other and Unallocable", fixed = TRUE)
 })
 
 test_that("exp_excl_education does not count the common-functions sum twice", {

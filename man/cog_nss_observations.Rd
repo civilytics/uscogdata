@@ -34,6 +34,17 @@ utility, a transit system or its schools spends far more per resident than
 one whose county or special districts do. The ten categories are already in
 \code{exp_excl_education}, so \code{exp_common_functions} is not added to a total.
 
+Nine of the ten are counted whole. Of General Government the measure counts
+three Census functions: financial administration (23), central staff services
+(29) and general public buildings (31). It leaves out social insurance
+administration (22) and "Other and Unallocable" (89), a residual for spending
+a government does not assign to a function. In FY2022 that residual was 30\%
+to 88\% of General Government in 11 large cities examined, and $1.06 billion
+of Boston's $1.20 billion, so counting it would rank cities partly by how
+much they file as unallocable. \code{exp_general_government} still holds the whole
+category. The function names are from the Census Bureau's \emph{Government
+Finance and Employment Classification Manual} (2006).
+
 The sum is over the categories a government reports. A government that does
 not run one of the ten, such as a city whose county runs the courts, shows
 less, and the per-category measures show which are present.
@@ -53,7 +64,7 @@ public buildings. \url{https://www.nber.org/system/files/chapters/c9204/c9204.pd
 }
 
 The list here is used because it names more functions than either, and each
-of the ten is also published as its own measure. Against Pew's it adds
+of the ten categories is also published as its own measure. Against Pew's it adds
 sewerage, general government, housing and community, and judicial and
 legal, and leaves out parking. Sewerage and solid waste are one category in
 this package, so both are counted; Pew counts solid waste only. The Census

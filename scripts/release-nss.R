@@ -101,7 +101,12 @@ one fiscal year (", fy, "), from the Civilytics U.S. Census of Governments finan
 - `exp_common_functions` is the sum of ten categories most city governments
   perform: Police, Fire, Highways, Parks & Recreation, Libraries, Sewerage &
   Solid Waste, General Government, Housing & Community, Protective Inspection,
-  and Judicial & Legal. Use it to compare cities, where total spending mostly
+  and Judicial & Legal. Of General Government it counts financial
+  administration, central staff services and general public buildings (Census
+  functions 23, 29 and 31) and leaves out social insurance administration (22)
+  and the residual Other and Unallocable (89), so it is less than the sum of the
+  ten `exp_<category>` measures wherever a government reports that residual;
+  `exp_general_government` holds the whole category. Use it to compare cities, where total spending mostly
   shows which services a government runs (a hospital, a utility, a transit
   system, its schools). It sums the categories a government reports, so a
   government that does not run one of the ten shows less; the per-category
