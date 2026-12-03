@@ -39,7 +39,8 @@
 #' @param per_capita Divide holdings by population. Note this is a **stock per
 #'   resident** (reserves per person), which is *not* comparable to
 #'   [cog_spending()]'s per-capita figures -- those are a flow per person.
-#' @param adjust_to_year Deflate to this year's dollars (CPI-U).
+#' @param adjust_to_year Deflate to this year's dollars (CPI-U), each row by
+#'   the CPI of its own fiscal months, as in [cog_spending()].
 #' @param basis Accepted for uniformity with the money verbs, but currently a
 #'   **no-op**: `harmonization_map` carries no balance-code rows, so harmonized
 #'   and raw space are identical for holdings. Reported in
@@ -180,7 +181,9 @@ cog_balances <- function(govid = NULL, years, category = NULL,
   # amt_per_capita_real rather than needing amt_per_capita_nominal recomputed.
   if (isTRUE(per_capita)) result <- .attach_per_capita(result, con)
   if (!is.null(adjust_to_year)) {
-    result <- .attach_real_dollars(result, adjust_to_year, per_capita)
+    result <- .attach_real_dollars(result, adjust_to_year, per_capita, con)
+    real_dollars <- attr(result, ".real_dollars")
+    attr(result, ".real_dollars") <- NULL
   }
   if (fiscal_period) result <- .attach_fiscal_period(result, con)
 
@@ -201,6 +204,7 @@ cog_balances <- function(govid = NULL, years, category = NULL,
   if (fiscal_period) {
     prov$transformations$fiscal_period <- .fiscal_period_provenance(result)
   }
+  if (!is.null(adjust_to_year)) prov$transformations$real_dollars <- real_dollars
 
   prov$balance_caveats <- .balance_caveats(
     con, prov$codes_summed$observed, years

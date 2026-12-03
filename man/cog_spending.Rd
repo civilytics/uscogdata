@@ -48,7 +48,12 @@ a \code{pop_source} column with values \code{"census_f33"} or \code{"unavailable
 in that year).}
 
 \item{adjust_to_year}{Integer base year for CPI-U real-dollar conversion,
-or \code{NULL} for nominal only.}
+or \code{NULL} for nominal only. Each row is divided by CPIAUCSL averaged over
+the 12 months its fiscal year covers and multiplied by the base year's
+annual average. Where a year's fiscal year end is not reported, the
+months come from the nearest year that reports one; a government with
+none in any year uses its survey year's annual average.
+\code{provenance$transformations$real_dollars} counts both.}
 
 \item{basis}{\code{"harmonized"} (default) sums item codes through the
 cross-vintage harmonization mapping (folding series-break-affected

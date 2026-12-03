@@ -45,7 +45,8 @@ out instead.}
 resident} (reserves per person), which is \emph{not} comparable to
 \code{\link[=cog_spending]{cog_spending()}}'s per-capita figures -- those are a flow per person.}
 
-\item{adjust_to_year}{Deflate to this year's dollars (CPI-U).}
+\item{adjust_to_year}{Deflate to this year's dollars (CPI-U), each row by
+the CPI of its own fiscal months, as in \code{\link[=cog_spending]{cog_spending()}}.}
 
 \item{basis}{Accepted for uniformity with the money verbs, but currently a
 \strong{no-op}: \code{harmonization_map} carries no balance-code rows, so harmonized
