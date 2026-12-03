@@ -104,8 +104,10 @@ one fiscal year (", fy, "), from the Civilytics U.S. Census of Governments finan
   and Judicial & Legal. Of General Government it counts financial
   administration, central staff services and general public buildings (Census
   functions 23, 29 and 31) and leaves out social insurance administration (22)
-  and the residual Other and Unallocable (89), so it is less than the sum of the
-  ten `exp_<category>` measures wherever a government reports that residual;
+  and the residual Other and Unallocable (89), so it differs from the sum of
+  the ten `exp_<category>` measures wherever a government reports either. It is
+  usually less. A few governments report a negative residual (28 in FY2022),
+  and for them it is more, and can exceed `exp_excl_education`;
   `exp_general_government` holds the whole category. Use it to compare
   cities, where total spending mostly shows which services a government runs
   (a hospital, a utility, a transit system, its schools). It sums the categories a government reports, so a

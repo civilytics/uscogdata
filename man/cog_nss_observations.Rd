@@ -42,7 +42,8 @@ a government does not assign to a function. In FY2022 that residual was 30\%
 to 88\% of General Government in 11 large cities examined, and $1.06 billion
 of Boston's $1.20 billion, so counting it would rank cities partly by how
 much they file as unallocable. \code{exp_general_government} still holds the whole
-category. The function names are from the Census Bureau's \emph{Government
+category. A few governments report a negative residual (28 in FY2022), and
+for them the measure is more than the sum of the ten categories. The function names are from the Census Bureau's \emph{Government
 Finance and Employment Classification Manual} (2006).
 
 The sum is over the categories a government reports. A government that does
