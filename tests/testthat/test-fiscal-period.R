@@ -256,7 +256,8 @@ test_that("cog_survey_year() validates its inputs", {
 })
 
 test_that("new helpers are exported", {
-  expect_true(all(c("cog_fiscal_periods", "cog_survey_year") %in%
+  expect_true(all(c("cog_fiscal_periods", "cog_survey_year", "cog_fiscal_label",
+                    "cog_survey_years_for_label") %in%
                     getNamespaceExports("uscogdata")))
 })
 

@@ -24,11 +24,14 @@ reference:
       - cog_geographic_rollup
   - title: Fiscal years
     desc: >
-      Which calendar months a survey year covers for each government, and the
-      survey year that covers a given date.
+      Which calendar months a survey year covers for each government, the
+      survey year that covers a given date, and the fiscal-year label
+      ("FY2020") a reader would use for each survey year.
     contents:
       - cog_fiscal_periods
       - cog_survey_year
+      - cog_fiscal_label
+      - cog_survey_years_for_label
   - title: Corpus metadata
     desc: >
       What the corpus contains, where a given result came from, and how to

@@ -123,27 +123,32 @@
 #' A government-year whose rows carry more than one distinct value gets `NA`
 #' rather than an arbitrary pick. None does in the fixture's four years.
 #'
+#' @param years Integer survey years, or `NULL` for every year the corpus
+#'   holds for these governments (their full history).
 #' @return Tibble with `canonical_govid`, `year` (integer), `gov_type`
 #'   (integer) and `fiscal_year_end` (integer), one row per government-year
 #'   found in the corpus.
 #' @noRd
 .fiscal_year_lookup <- function(con, govids, years) {
   govids <- unique(govids[!is.na(govids) & nzchar(govids)])
-  years <- unique(as.integer(years[!is.na(years)]))
-  if (length(govids) == 0L || length(years) == 0L) {
+  all_years <- is.null(years)
+  if (!all_years) years <- unique(as.integer(years[!is.na(years)]))
+  if (length(govids) == 0L || (!all_years && length(years) == 0L)) {
     return(tibble::tibble(canonical_govid = character(0), year = integer(0),
                           gov_type = integer(0),
                           fiscal_year_end = integer(0)))
   }
+  year_clause <- if (all_years) "" else
+    sprintf(" AND year IN (%s)", paste(years, collapse = ","))
   out <- tibble::as_tibble(DBI::dbGetQuery(con, sprintf(
     "SELECT canonical_govid, year,
             MIN(type) AS gov_type,
             CASE WHEN COUNT(DISTINCT fiscal_year_end) = 1
                  THEN MAX(fiscal_year_end) END AS fiscal_year_end
      FROM long
-     WHERE canonical_govid IN (%s) AND year IN (%s)
+     WHERE canonical_govid IN (%s)%s
      GROUP BY canonical_govid, year",
-    .sql_lit_chr(govids), paste(years, collapse = ",")
+    .sql_lit_chr(govids), year_clause
   )))
   out$year <- as.integer(out$year)
   out$gov_type <- as.integer(out$gov_type)
@@ -431,4 +436,262 @@ cog_survey_year <- function(govid, date) {
     date <- parsed
   }
   date
+}
+
+# --- Display periods and labels (borrowed year ends) ---------------------------
+#
+# Everything below may borrow a year end from another survey year. Nothing
+# above does: cog_fiscal_periods(), .fiscal_periods_for() and the verbs'
+# period columns stay NA where the corpus has no usable year end.
+
+#' Fill each survey year's year end from the nearest year that has one.
+#'
+#' For one government's history. A value is usable when it is a valid MMDD
+#' after `.normalize_fiscal_year_end()`, so a month-only code counts (as
+#' `"inferred"`); `NA`, 0 and impossible dates do not. Where a year has no
+#' usable value, the nearest year with one is borrowed, the earlier year on a
+#' tie.
+#'
+#' @param years Integer survey years, one per element of `fye`, distinct.
+#' @param fye Integer year ends as `.fiscal_year_lookup()` returns them (`NA`
+#'   where the government-year's rows disagree).
+#' @return Tibble in input order: `year`, `fiscal_year_end` (normalized MMDD,
+#'   `NA` where nothing is usable), `year_end_source` (`"reported"`,
+#'   `"inferred"`, `"borrowed"` or `"none"`) and `borrowed_from` (the survey
+#'   year borrowed from, `NA` otherwise).
+#' @noRd
+.borrow_year_end <- function(years, fye) {
+  years <- as.integer(years)
+  norm <- .normalize_fiscal_year_end(fye)
+  usable <- .valid_fiscal_year_end(norm$fye)
+  out_fye <- ifelse(usable, norm$fye, NA_integer_)
+  source <- ifelse(usable, ifelse(norm$inferred, "inferred", "reported"),
+                   "none")
+  from <- rep(NA_integer_, length(years))
+
+  donors <- which(usable)
+  if (length(donors) > 0L) {
+    for (i in which(!usable)) {
+      dist <- abs(years[donors] - years[i])
+      cand <- donors[dist == min(dist)]
+      pick <- cand[which.min(years[cand])]  # the earlier year on a tie
+      out_fye[i] <- norm$fye[pick]
+      source[i] <- "borrowed"
+      from[i] <- years[pick]
+    }
+  }
+  tibble::tibble(year = years, fiscal_year_end = as.integer(out_fye),
+                 year_end_source = source, borrowed_from = from)
+}
+
+#' Month text for a period, such as "July 2019–June 2020".
+#'
+#' Collapses to "January–December 2020" when both ends fall in one calendar
+#' year. Month names are English whatever the locale. `NA` where either end is
+#' `NA`.
+#' @noRd
+.months_text <- function(period_start, period_end) {
+  ok <- !is.na(period_start) & !is.na(period_end)
+  out <- rep(NA_character_, length(period_start))
+  if (!any(ok)) return(out)
+  s <- period_start[ok]
+  e <- period_end[ok]
+  sy <- format(s, "%Y")
+  ey <- format(e, "%Y")
+  sm <- month.name[as.integer(format(s, "%m"))]
+  em <- month.name[as.integer(format(e, "%m"))]
+  out[ok] <- ifelse(sy == ey,
+                    paste0(sm, "–", em, " ", ey),
+                    paste0(sm, " ", sy, "–", em, " ", ey))
+  out
+}
+
+#' TRUE where another element carries the same (non-missing) label.
+#'
+#' Pass one government's full history. A change of fiscal year end can give
+#' two survey years the same label, or skip one.
+#' @noRd
+.label_repeats <- function(label) {
+  dup <- duplicated(label) | duplicated(label, fromLast = TRUE)
+  dup & !is.na(label)
+}
+
+#' Display periods over each government's full history.
+#'
+#' One query reads every survey year the corpus holds for `govids`; each
+#' government's year ends are then filled with `.borrow_year_end()` and
+#' applied to each survey year's own rule (government type, D.C.).
+#' @return Tibble with `canonical_govid`, `year`, `period_start`,
+#'   `period_end`, `year_end_source`, `borrowed_from` and `label`, one row per
+#'   government-year in the corpus.
+#' @noRd
+.display_history <- function(con, govids) {
+  fy <- .fiscal_year_lookup(con, govids, years = NULL)
+  fy <- fy[order(fy$canonical_govid, fy$year), , drop = FALSE]
+  parts <- lapply(split(seq_len(nrow(fy)), fy$canonical_govid), function(ix) {
+    .borrow_year_end(fy$year[ix], fy$fiscal_year_end[ix])
+  })
+  b <- if (length(parts) > 0L) do.call(rbind, unname(parts)) else
+    .borrow_year_end(integer(0), integer(0))
+  # split() orders groups as sort(unique()) does, and fy is sorted the same
+  # way, so b lines up row for row with fy.
+  per <- .survey_period(fy$year, b$fiscal_year_end, fy$gov_type,
+                        fy$canonical_govid)
+  label <- ifelse(is.na(per$period_end), NA_character_,
+                  paste0("FY", format(per$period_end, "%Y")))
+  tibble::tibble(
+    canonical_govid = fy$canonical_govid,
+    year = fy$year,
+    period_start = per$period_start,
+    period_end = per$period_end,
+    year_end_source = b$year_end_source,
+    borrowed_from = b$borrowed_from,
+    label = label
+  )
+}
+
+#' Display periods for (govids[i], years[i]) pairs, borrowing year ends.
+#'
+#' Paired, not a grid: one row per pair, in input order. A pair the corpus
+#' has no rows for gets `NA` periods and `year_end_source = "none"`.
+#' @return Tibble with `period_start`, `period_end`, `year_end_source` and
+#'   `borrowed_from`.
+#' @noRd
+.display_periods <- function(con, govids, years) {
+  years <- as.integer(years)
+  h <- .display_history(con, unique(govids))
+  idx <- match(paste(govids, years), paste(h$canonical_govid, h$year))
+  source <- h$year_end_source[idx]
+  source[is.na(idx)] <- "none"
+  tibble::tibble(
+    period_start = h$period_start[idx],
+    period_end = h$period_end[idx],
+    year_end_source = source,
+    borrowed_from = h$borrowed_from[idx]
+  )
+}
+
+#' Name survey years by the fiscal year they cover
+#'
+#' Readers name a fiscal year by the calendar year it ends in. For a
+#' government whose fiscal year ends December 31, survey year 2021 covers
+#' January to December 2020, so its label is `"FY2020"`. This function gives
+#' that label and the months behind it for each survey year, so a caller never
+#' computes the year itself.
+#'
+#' @section Borrowed year ends:
+#' Where the corpus has no usable `fiscal_year_end` for a government-year
+#' (missing, zero, not a date, or rows that disagree), the label borrows the
+#' year end from the nearest survey year of the same government that has one;
+#' on a tie, the earlier year. The borrowed year end is applied to the
+#' borrowing year's own survey-year rule. `year_end_source` and
+#' `borrowed_from` say where each row's year end came from.
+#'
+#' `period_start` and `period_end` here are therefore display periods and may
+#' rest on a borrowed year end. [cog_fiscal_periods()] and the
+#' `fiscal_period` columns of the verbs never borrow: they are `NA` where the
+#' year end is not reported.
+#'
+#' @section Repeated and skipped labels:
+#' A government that changes its fiscal year end can have two survey years
+#' with the same label, or a label no survey year has. `repeated` is `TRUE`
+#' where another survey year of the same government carries the same label.
+#' [cog_survey_years_for_label()] returns every survey year behind a label.
+#' Borrowing and repeats both read the government's whole history in the
+#' corpus, not only the years requested.
+#'
+#' @inheritSection cog_fiscal_periods The survey-year rule
+#' @param govid Character vector of `canonical_govid` values, or a data frame
+#'   with a `canonical_govid` column.
+#' @param years Integer vector of survey years.
+#' @return Tibble with one row per requested government and year, in the
+#'   order `govid` x `years`: `canonical_govid`, `year`, `label` (such as
+#'   `"FY2020"`), `months` (such as `"October 2018–September 2019"`),
+#'   `period_start` and `period_end` (Dates, inclusive), `year_end_source`
+#'   (`"reported"`, `"inferred"` for a month-only code, `"borrowed"` or
+#'   `"none"`), `borrowed_from` (the survey year borrowed from) and `repeated`
+#'   (logical). `label`, `months` and the periods are `NA` where
+#'   `year_end_source` is `"none"`: the government has no usable year end in
+#'   any survey year, or no rows in the year requested.
+#' @seealso [cog_survey_years_for_label()] for the reverse lookup;
+#'   [cog_fiscal_periods()] for periods that never borrow.
+#' @examples
+#' \dontrun{
+#' # A June 30 state and a September 30 county in survey year 2020
+#' cog_fiscal_label(c("130000226087", "121011212191"), years = 2020)
+#' }
+#' @export
+cog_fiscal_label <- function(govid, years) {
+  if (missing(govid)) cli::cli_abort("{.arg govid} is required.")
+  if (missing(years)) cli::cli_abort("{.arg years} is required.")
+  govid <- .coerce_govid_input(govid, arg = "govid")
+  if (length(govid) == 0L || anyNA(govid) || !all(nzchar(govid))) {
+    cli::cli_abort("{.arg govid} must name at least one government, with no missing or empty ids.")
+  }
+  if (!is.numeric(years) || length(years) == 0L || anyNA(years)) {
+    cli::cli_abort("{.arg years} must be a non-empty integer vector with no missing values.")
+  }
+  govid <- unique(govid)
+  years <- unique(as.integer(years))
+
+  con <- .ensure_session()
+  h <- .display_history(con, govid)
+  h$repeated <- stats::ave(h$label, h$canonical_govid,
+                           FUN = function(l) as.character(.label_repeats(l))) ==
+    "TRUE"
+
+  grid <- expand.grid(year = years, canonical_govid = govid,
+                      stringsAsFactors = FALSE)
+  idx <- match(paste(grid$canonical_govid, grid$year),
+               paste(h$canonical_govid, h$year))
+  source <- h$year_end_source[idx]
+  source[is.na(idx)] <- "none"
+  repeated <- h$repeated[idx]
+  repeated[is.na(idx)] <- FALSE
+  tibble::tibble(
+    canonical_govid = grid$canonical_govid,
+    year = as.integer(grid$year),
+    label = h$label[idx],
+    months = .months_text(h$period_start[idx], h$period_end[idx]),
+    period_start = h$period_start[idx],
+    period_end = h$period_end[idx],
+    year_end_source = source,
+    borrowed_from = h$borrowed_from[idx],
+    repeated = repeated
+  )
+}
+
+#' Survey years behind a fiscal-year label
+#'
+#' The reverse of [cog_fiscal_label()] for one government: the survey years
+#' whose label is `paste0("FY", fy)`. A change of fiscal year end can give two
+#' survey years the same label, or leave a label with none, so the result has
+#' length 0, 1 or 2. Both matches are returned; this function never picks one.
+#' Labels may rest on borrowed year ends, as in [cog_fiscal_label()].
+#'
+#' @param govid One `canonical_govid`, or a one-row data frame with a
+#'   `canonical_govid` column.
+#' @param fy One fiscal year, the calendar year the fiscal year ends in.
+#' @return Integer vector of survey years, ascending; length 0 where no survey
+#'   year in the corpus carries the label.
+#' @seealso [cog_fiscal_label()]
+#' @examples
+#' \dontrun{
+#' # Broward County's fiscal year ending September 30, 2019
+#' cog_survey_years_for_label("121011212191", 2019)
+#' }
+#' @export
+cog_survey_years_for_label <- function(govid, fy) {
+  if (missing(govid)) cli::cli_abort("{.arg govid} is required.")
+  if (missing(fy)) cli::cli_abort("{.arg fy} is required.")
+  govid <- .coerce_govid_input(govid, arg = "govid")
+  if (length(govid) != 1L || is.na(govid) || !nzchar(govid)) {
+    cli::cli_abort("{.arg govid} must name exactly one government.")
+  }
+  if (!is.numeric(fy) || length(fy) != 1L || is.na(fy)) {
+    cli::cli_abort("{.arg fy} must be a single year.")
+  }
+  con <- .ensure_session()
+  h <- .display_history(con, govid)
+  sort(h$year[!is.na(h$label) & h$label == paste0("FY", as.integer(fy))])
 }
