@@ -14,7 +14,7 @@ dc       <- "112001124214"
 broward  <- "121011212191"
 
 fiscal_cols <- c("fiscal_year_end", "fiscal_year_end_inferred", "period_start",
-                 "period_end")
+                 "period_end", "calendar_year")
 
 # --- the rule itself (no corpus) ----------------------------------------------
 
@@ -278,4 +278,20 @@ test_that("month-only year ends give the same period as their MMDD form", {
   a <- uscogdata:::.survey_period(rep(1974L, 3), c(12L, 6L, 9L), rep(2L, 3), rep("x", 3))
   b <- uscogdata:::.survey_period(rep(1974L, 3), c(1231L, 630L, 930L), rep(2L, 3), rep("x", 3))
   expect_equal(a, b)
+})
+
+test_that("calendar_year is the year the fiscal year ends in", {
+  p <- cog_fiscal_periods(c(ga_state, broward, al_state), 2020L)
+  expect_equal(p$calendar_year, c(2020L, 2019L, 2020L))  # 630; local 930; state 930
+})
+
+test_that("verbs carry calendar_year after period_end, and only on request", {
+  s <- cog_spending(broward, 2020, category = "Police", fiscal_period = TRUE)
+  expect_equal(tail(names(s), 5),
+               c("fiscal_year_end", "fiscal_year_end_inferred", "period_start",
+                 "period_end", "calendar_year"))
+  expect_equal(unique(s$calendar_year), 2019L)
+  expect_false("calendar_year" %in% names(cog_spending(broward, 2020, category = "Police")))
+  z <- cog_spending(broward, 2020, category = "No such category", fiscal_period = TRUE)
+  expect_identical(z$calendar_year, integer(0))
 })

@@ -153,7 +153,7 @@
 
 #' Fiscal-year columns for every (canonical_govid, year) pair, in input order.
 #' @return Tibble with `fiscal_year_end` (normalized MMDD),
-#'   `fiscal_year_end_inferred`, `period_start`, `period_end`.
+#'   `fiscal_year_end_inferred`, `period_start`, `period_end`, `calendar_year`.
 #' @noRd
 .fiscal_periods_for <- function(con, govids, years) {
   years <- as.integer(years)
@@ -167,7 +167,8 @@
     fiscal_year_end = ifelse(valid, fye, NA_integer_),
     fiscal_year_end_inferred = ifelse(valid, norm$inferred, NA),
     period_start = per$period_start,
-    period_end   = per$period_end
+    period_end   = per$period_end,
+    calendar_year = as.integer(format(per$period_end, "%Y"))
   )
 }
 
@@ -183,6 +184,7 @@
     result$fiscal_year_end_inferred <- logical(0)
     result$period_start <- as.Date(character(0))
     result$period_end <- as.Date(character(0))
+    result$calendar_year <- integer(0)
     return(result)
   }
   fp <- .fiscal_periods_for(con, as.character(result$canonical_govid),
@@ -191,6 +193,7 @@
   result$fiscal_year_end_inferred <- fp$fiscal_year_end_inferred
   result$period_start <- fp$period_start
   result$period_end <- fp$period_end
+  result$calendar_year <- fp$calendar_year
   result
 }
 
@@ -207,7 +210,8 @@
     rule = paste(
       "Survey year Y covers the fiscal year that ended between July 1 of Y-1",
       "and June 30 of Y; state governments and the District of Columbia",
-      "cover the fiscal year ending in calendar year Y."
+      "cover the fiscal year ending in calendar year Y.",
+      "calendar_year is the calendar year period_end falls in."
     ),
     rows_without_period = sum(is.na(result$period_end)),
     rows_inferred = sum(result$fiscal_year_end_inferred, na.rm = TRUE)
@@ -285,7 +289,8 @@
 #'   order `govid` x `years`: `canonical_govid`, `year`, `fiscal_year_end`
 #'   (integer MMDD), `fiscal_year_end_inferred` (`TRUE` where the corpus
 #'   recorded only a month, 1 to 12, read here as that month's last day),
-#'   `period_start` and `period_end` (Dates, inclusive).
+#'   `period_start` and `period_end` (Dates, inclusive), and `calendar_year`
+#'   (integer, the calendar year `period_end` falls in).
 #' @seealso [cog_survey_year()] for the reverse mapping; the `fiscal_period`
 #'   argument of [cog_spending()], [cog_revenue()] and [cog_balances()] to get
 #'   the same columns on every row.
@@ -321,7 +326,8 @@ cog_fiscal_periods <- function(govid, years) {
     fiscal_year_end = fp$fiscal_year_end,
     fiscal_year_end_inferred = fp$fiscal_year_end_inferred,
     period_start = fp$period_start,
-    period_end = fp$period_end
+    period_end = fp$period_end,
+    calendar_year = fp$calendar_year
   )
 }
 
@@ -348,7 +354,7 @@ cog_fiscal_periods <- function(govid, years) {
 #' @return Tibble with one row per (`govid`, `date`) pair, in input order:
 #'   `canonical_govid`, `date`, `year` (the survey year, `NA` when it cannot
 #'   be determined), `fiscal_year_end`,
-#'   `fiscal_year_end_inferred`, `period_start` and `period_end`.
+#'   `fiscal_year_end_inferred`, `period_start`, `period_end` and `calendar_year`.
 #' @seealso [cog_fiscal_periods()]
 #' @examples
 #' \dontrun{
@@ -400,7 +406,8 @@ cog_survey_year <- function(govid, date) {
     fiscal_year_end = first$fiscal_year_end[idx],
     fiscal_year_end_inferred = first$fiscal_year_end_inferred[idx],
     period_start = first$period_start[idx],
-    period_end = first$period_end[idx]
+    period_end = first$period_end[idx],
+    calendar_year = first$calendar_year[idx]
   )
 }
 

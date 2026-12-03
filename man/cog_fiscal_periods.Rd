@@ -17,7 +17,8 @@ Tibble with one row per requested government and year, in the
 order \code{govid} x \code{years}: \code{canonical_govid}, \code{year}, \code{fiscal_year_end}
 (integer MMDD), \code{fiscal_year_end_inferred} (\code{TRUE} where the corpus
 recorded only a month, 1 to 12, read here as that month's last day),
-\code{period_start} and \code{period_end} (Dates, inclusive).
+\code{period_start} and \code{period_end} (Dates, inclusive), and \code{calendar_year}
+(integer, the calendar year \code{period_end} falls in).
 }
 \description{
 Returns the calendar months each survey year covers for each government.
