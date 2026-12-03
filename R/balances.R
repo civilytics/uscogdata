@@ -53,8 +53,8 @@
 #'   `total_rows`.
 #' @param offset Rows to skip before `limit` starts counting (0-based).
 #'   Ignored if `limit` is `NULL`; defaults to `0L` when `limit` is set.
-#' @param fiscal_period If `TRUE`, add `fiscal_year_end`, `period_start` and
-#'   `period_end` to every row, as [cog_spending()] does. Holdings are a stock
+#' @param fiscal_period If `TRUE`, add `fiscal_year_end`,
+#'   `fiscal_year_end_inferred`, `period_start` and `period_end` to every row, as [cog_spending()] does. Holdings are a stock
 #'   measured at the end of the fiscal year, so `period_end` is the date the
 #'   balance describes and `period_start` is the start of that fiscal year.
 #'   Defaults to `FALSE`, which leaves the result unchanged.
@@ -66,7 +66,8 @@
 #'   `adjust_to_year` is set), and optional `amt_per_capita_real` (only when
 #'   **both** `per_capita = TRUE` and `adjust_to_year` are set -- there is no
 #'   nominal per-capita column to deflate otherwise), and `fiscal_year_end`,
-#'   `period_start` and `period_end` when `fiscal_period = TRUE`. Amounts are
+#'   `fiscal_year_end_inferred`, `period_start` and `period_end` when
+#'   `fiscal_period = TRUE`. Amounts are
 #'   full US dollars.
 #'
 #'   Carries a `provenance` attribute matching

@@ -88,8 +88,8 @@ returns everything. Cannot be combined with \code{recipe} -- see \code{offset} a
 \item{offset}{Rows to skip before \code{limit} starts counting (0-based).
 Ignored if \code{limit} is \code{NULL}; defaults to \code{0L} when \code{limit} is set.}
 
-\item{fiscal_period}{If \code{TRUE}, add \code{fiscal_year_end}, \code{period_start} and
-\code{period_end} to every row, as \code{\link[=cog_spending]{cog_spending()}} does. Holdings are a stock
+\item{fiscal_period}{If \code{TRUE}, add \code{fiscal_year_end},
+\code{fiscal_year_end_inferred}, \code{period_start} and \code{period_end} to every row, as \code{\link[=cog_spending]{cog_spending()}} does. Holdings are a stock
 measured at the end of the fiscal year, so \code{period_end} is the date the
 balance describes and \code{period_start} is the start of that fiscal year.
 Defaults to \code{FALSE}, which leaves the result unchanged.}
@@ -102,7 +102,8 @@ Tibble with columns \code{year}, \code{canonical_govid}, \code{gov_name},
 \code{adjust_to_year} is set), and optional \code{amt_per_capita_real} (only when
 \strong{both} \code{per_capita = TRUE} and \code{adjust_to_year} are set -- there is no
 nominal per-capita column to deflate otherwise), and \code{fiscal_year_end},
-\code{period_start} and \code{period_end} when \code{fiscal_period = TRUE}. Amounts are
+\code{fiscal_year_end_inferred}, \code{period_start} and \code{period_end} when
+\code{fiscal_period = TRUE}. Amounts are
 full US dollars.
 
 Carries a \code{provenance} attribute matching

@@ -13,7 +13,8 @@ ny_state <- "360000227535"
 dc       <- "112001124214"
 broward  <- "121011212191"
 
-fiscal_cols <- c("fiscal_year_end", "period_start", "period_end")
+fiscal_cols <- c("fiscal_year_end", "fiscal_year_end_inferred", "period_start",
+                 "period_end")
 
 # --- the rule itself (no corpus) ----------------------------------------------
 
@@ -142,7 +143,7 @@ test_that("cog_revenue and cog_balances take fiscal_period", {
 
   bal <- suppressMessages(cog_balances(al_state, 2020, fiscal_period = TRUE))
   expect_gt(nrow(bal), 0L)
-  expect_identical(tail(names(bal), 3L), fiscal_cols)
+  expect_identical(tail(names(bal), length(fiscal_cols)), fiscal_cols)
   expect_true(all(bal$period_end == as.Date("2020-09-30")))
   expect_true(attr(bal, "provenance")$transformations$fiscal_period$applied)
 })
@@ -152,14 +153,14 @@ test_that("fiscal_period composes with per_capita, adjust_to_year, limit and com
   r <- cog_spending(broward, 2020, per_capita = TRUE, adjust_to_year = 2020,
                     fiscal_period = TRUE, limit = 3)
   expect_equal(nrow(r), 3L)
-  expect_identical(tail(names(r), 3L), fiscal_cols)
+  expect_identical(tail(names(r), length(fiscal_cols)), fiscal_cols)
   expect_true(all(r$period_end == as.Date("2019-09-30")))
   expect_false(is.null(attr(r, "total_rows")))
 
   cpl <- suppressMessages(cog_spending(broward, 2020, category = "Police",
                                        complete = TRUE, fiscal_period = TRUE))
   expect_true("value_source" %in% names(cpl))
-  expect_identical(tail(names(cpl), 3L), fiscal_cols)
+  expect_identical(tail(names(cpl), length(fiscal_cols)), fiscal_cols)
 })
 
 test_that("fiscal_period is validated", {
@@ -257,4 +258,24 @@ test_that("cog_survey_year() validates its inputs", {
 test_that("new helpers are exported", {
   expect_true(all(c("cog_fiscal_periods", "cog_survey_year") %in%
                     getNamespaceExports("uscogdata")))
+})
+
+test_that("month-only year ends are read as the last day of the month", {
+  n <- uscogdata:::.normalize_fiscal_year_end(c(12L, 6L, 9L, 2L, 1231L, NA, 0L))
+  expect_equal(n$fye, c(1231L, 630L, 930L, 229L, 1231L, NA, 0L))
+  expect_equal(n$inferred, c(TRUE, TRUE, TRUE, TRUE, FALSE, NA, FALSE))
+})
+
+test_that("a month-only February year end respects leap years", {
+  p <- uscogdata:::.survey_period(
+    year = c(1975L, 1976L), fiscal_year_end = c(2L, 2L),
+    gov_type = c(2L, 2L), canonical_govid = c("x", "x"))
+  expect_equal(p$period_end, as.Date(c("1975-02-28", "1976-02-29")))
+  expect_equal(p$period_start, as.Date(c("1974-03-01", "1975-03-01")))
+})
+
+test_that("month-only year ends give the same period as their MMDD form", {
+  a <- uscogdata:::.survey_period(rep(1974L, 3), c(12L, 6L, 9L), rep(2L, 3), rep("x", 3))
+  b <- uscogdata:::.survey_period(rep(1974L, 3), c(1231L, 630L, 930L), rep(2L, 3), rep("x", 3))
+  expect_equal(a, b)
 })

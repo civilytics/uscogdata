@@ -68,6 +68,24 @@
   ok
 }
 
+#' Read a month-only year end (1 to 12) as the last day of that month.
+#'
+#' The 1967-1976 Census files often record only the month. A value from 1 to 12
+#' becomes `month * 100 + days in the month` (February is 29, which
+#' `.make_date()` clamps to 28 in a common year) and is flagged inferred; every
+#' other value passes through unflagged.
+#' @return List with `fye` (integer MMDD) and `inferred` (logical, `NA` where
+#'   `fye` is `NA`).
+#' @noRd
+.normalize_fiscal_year_end <- function(fye) {
+  fye <- as.integer(fye)
+  month_only <- !is.na(fye) & fye >= 1L & fye <= 12L
+  out <- fye
+  out[month_only] <- fye[month_only] * 100L +
+    .days_in_month(2000L, fye[month_only])
+  list(fye = out, inferred = ifelse(is.na(fye), NA, month_only))
+}
+
 #' The fiscal period a survey year covers for one government-year.
 #'
 #' Vectorized over its arguments, which must have equal length.
@@ -77,11 +95,12 @@
 #' @param gov_type Integer government type (0 = state).
 #' @param canonical_govid Character canonical id.
 #' @return List of Date vectors `period_start` and `period_end`; `NA` where
-#'   `fiscal_year_end` is missing or not a valid MMDD.
+#'   `fiscal_year_end` is missing or not a valid MMDD. A month-only value (1 to
+#'   12) is read as the last day of that month.
 #' @noRd
 .survey_period <- function(year, fiscal_year_end, gov_type, canonical_govid) {
   year <- as.integer(year)
-  fye <- as.integer(fiscal_year_end)
+  fye <- .normalize_fiscal_year_end(fiscal_year_end)$fye
   ok <- .valid_fiscal_year_end(fye)
   month <- fye %/% 100L
   day <- fye %% 100L
@@ -133,16 +152,20 @@
 }
 
 #' Fiscal-year columns for every (canonical_govid, year) pair, in input order.
-#' @return Tibble with `fiscal_year_end`, `period_start`, `period_end`.
+#' @return Tibble with `fiscal_year_end` (normalized MMDD),
+#'   `fiscal_year_end_inferred`, `period_start`, `period_end`.
 #' @noRd
 .fiscal_periods_for <- function(con, govids, years) {
   years <- as.integer(years)
   fy <- .fiscal_year_lookup(con, govids, years)
   idx <- match(paste(govids, years), paste(fy$canonical_govid, fy$year))
-  fye <- fy$fiscal_year_end[idx]
+  norm <- .normalize_fiscal_year_end(fy$fiscal_year_end[idx])
+  fye <- norm$fye
   per <- .survey_period(years, fye, fy$gov_type[idx], govids)
+  valid <- .valid_fiscal_year_end(fye)
   tibble::tibble(
-    fiscal_year_end = ifelse(.valid_fiscal_year_end(fye), fye, NA_integer_),
+    fiscal_year_end = ifelse(valid, fye, NA_integer_),
+    fiscal_year_end_inferred = ifelse(valid, norm$inferred, NA),
     period_start = per$period_start,
     period_end   = per$period_end
   )
@@ -157,6 +180,7 @@
 .attach_fiscal_period <- function(result, con) {
   if (nrow(result) == 0L) {
     result$fiscal_year_end <- integer(0)
+    result$fiscal_year_end_inferred <- logical(0)
     result$period_start <- as.Date(character(0))
     result$period_end <- as.Date(character(0))
     return(result)
@@ -164,6 +188,7 @@
   fp <- .fiscal_periods_for(con, as.character(result$canonical_govid),
                             result$year)
   result$fiscal_year_end <- fp$fiscal_year_end
+  result$fiscal_year_end_inferred <- fp$fiscal_year_end_inferred
   result$period_start <- fp$period_start
   result$period_end <- fp$period_end
   result
@@ -175,13 +200,17 @@
 .fiscal_period_provenance <- function(result) {
   list(
     applied = TRUE,
-    source = "long.fiscal_year_end (MMDD), per government-year",
+    source = paste(
+      "long.fiscal_year_end (MMDD), per government-year; a month-only value",
+      "(1 to 12) is read as the last day of that month"
+    ),
     rule = paste(
       "Survey year Y covers the fiscal year that ended between July 1 of Y-1",
       "and June 30 of Y; state governments and the District of Columbia",
       "cover the fiscal year ending in calendar year Y."
     ),
-    rows_without_period = sum(is.na(result$period_end))
+    rows_without_period = sum(is.na(result$period_end)),
+    rows_inferred = sum(result$fiscal_year_end_inferred, na.rm = TRUE)
   )
 }
 
@@ -249,7 +278,9 @@
 #' @param years Integer vector of survey years.
 #' @return Tibble with one row per requested government and year, in the
 #'   order `govid` x `years`: `canonical_govid`, `year`, `fiscal_year_end`
-#'   (integer MMDD), `period_start` and `period_end` (Dates, inclusive).
+#'   (integer MMDD), `fiscal_year_end_inferred` (`TRUE` where the corpus
+#'   recorded only a month, 1 to 12, read here as that month's last day),
+#'   `period_start` and `period_end` (Dates, inclusive).
 #' @seealso [cog_survey_year()] for the reverse mapping; the `fiscal_period`
 #'   argument of [cog_spending()], [cog_revenue()] and [cog_balances()] to get
 #'   the same columns on every row.
@@ -283,6 +314,7 @@ cog_fiscal_periods <- function(govid, years) {
     canonical_govid = grid$canonical_govid,
     year = as.integer(grid$year),
     fiscal_year_end = fp$fiscal_year_end,
+    fiscal_year_end_inferred = fp$fiscal_year_end_inferred,
     period_start = fp$period_start,
     period_end = fp$period_end
   )
@@ -310,7 +342,8 @@ cog_fiscal_periods <- function(govid, years) {
 #'   and `date` must have the same length, or one of them must have length 1.
 #' @return Tibble with one row per (`govid`, `date`) pair, in input order:
 #'   `canonical_govid`, `date`, `year` (the survey year, `NA` when it cannot
-#'   be determined), `fiscal_year_end`, `period_start` and `period_end`.
+#'   be determined), `fiscal_year_end`,
+#'   `fiscal_year_end_inferred`, `period_start` and `period_end`.
 #' @seealso [cog_fiscal_periods()]
 #' @examples
 #' \dontrun{
@@ -360,6 +393,7 @@ cog_survey_year <- function(govid, date) {
     date = date,
     year = as.integer(first$year[idx]),
     fiscal_year_end = first$fiscal_year_end[idx],
+    fiscal_year_end_inferred = first$fiscal_year_end_inferred[idx],
     period_start = first$period_start[idx],
     period_end = first$period_end[idx]
   )

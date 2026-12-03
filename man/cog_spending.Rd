@@ -177,9 +177,10 @@ and \code{govids_missing} are empty -- there is no id list to report against --
 and \code{provenance$scope$cohort} carries \code{state}, \code{type} and
 \code{n_governments} instead. A \code{govid}-named cohort reports exactly as before.}
 
-\item{fiscal_period}{If \code{TRUE}, add three columns to every row:
+\item{fiscal_period}{If \code{TRUE}, add four columns to every row:
 \code{fiscal_year_end} (the government's fiscal year end that survey year, an
-MMDD integer such as \code{630}), and \code{period_start} and \code{period_end} (Dates,
+MMDD integer such as \code{630}), \code{fiscal_year_end_inferred} (\code{TRUE} where the
+corpus recorded only a month, read as that month's last day), and \code{period_start} and \code{period_end} (Dates,
 inclusive), the calendar months the row covers. \code{year} is the Census
 survey year, which covers different months for different governments;
 see "The survey-year rule" in \code{\link[=cog_fiscal_periods]{cog_fiscal_periods()}}. The columns come
@@ -195,7 +196,8 @@ Tibble with columns \code{year}, \code{canonical_govid}, \code{gov_name},
 optional \code{amt_per_capita_nominal}, optional \code{amt_per_capita_real},
 optional \code{pop_source}, \code{codes_included}, \code{aggregate_fallback}, \code{notes},
 \code{value_source} when \code{complete = TRUE}, and \code{fiscal_year_end},
-\code{period_start} and \code{period_end} when \code{fiscal_period = TRUE}.
+\code{fiscal_year_end_inferred}, \code{period_start} and \code{period_end} when
+\code{fiscal_period = TRUE}.
 Carries a \code{provenance} attribute matching \code{inst/schemas/provenance-v1.json},
 whose \code{completion} block reports \code{applied}, \code{rows_filled}, and the
 per-year \code{absence_means} rule that was applied. When \code{limit} is set,

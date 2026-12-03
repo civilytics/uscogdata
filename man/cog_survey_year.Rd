@@ -16,7 +16,8 @@ and \code{date} must have the same length, or one of them must have length 1.}
 \value{
 Tibble with one row per (\code{govid}, \code{date}) pair, in input order:
 \code{canonical_govid}, \code{date}, \code{year} (the survey year, \code{NA} when it cannot
-be determined), \code{fiscal_year_end}, \code{period_start} and \code{period_end}.
+be determined), \code{fiscal_year_end},
+\code{fiscal_year_end_inferred}, \code{period_start} and \code{period_end}.
 }
 \description{
 Maps a date to the survey year whose fiscal period, for that government,
