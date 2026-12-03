@@ -7,8 +7,14 @@ category as NSS 0.1 observations, with `exp_education` and `exp_excl_education` 
 and `cog_nss_measures()` returns the matching measure catalog, both as plain tibbles
 with the standard's column names and types. `scripts/release-nss.R` checks them against
 the standard and writes them as a release. `evidence_class` follows the standard's
-crosswalk of `impute_flag`, whose FY2022 meanings are unconfirmed (#92). Only the
-release script needs the `nss` package; this package does not depend on it (#93).
+crosswalk of `impute_flag`. Only the release script needs the `nss` package; this
+package does not depend on it (#93).
+
+The `impute_flag` codes are now documented from the Census Bureau's technical
+documentation for the Individual Unit Files, FY2017 to FY2024: `A` Analyst correction,
+`I` Imputed, `M` Unknown, `N` Not applicable, `R` Reported and `S` Alternative source.
+The earlier text called their meanings unconfirmed. No value or evidence class changes
+(#92).
 
 The measures cover primary (own-service) expenditure: operations, capital and
 assistance. They leave out interest, insurance benefits and payments to other

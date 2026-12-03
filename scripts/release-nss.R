@@ -134,9 +134,14 @@ and a category made of several items, takes the weakest class among its items.
 `status_native` lists the distinct flags of those items, sorted and joined by
 `;`.
 
-The meanings of the flags for ", fy, " are unconfirmed. The Census documentation
-defines them for FY2007 to FY2012 source files only, and it does not define `S`
-at all (uscogdata#92). Read the class as the crosswalk's proposal.
+The Census Bureau labels the flags in the technical documentation shipped with
+each year's Individual Unit File, in the table Imputation Type/Item Data Flags:
+`A` is Analyst correction, `I` Imputed, `M` Unknown, `N` Not applicable, `R`
+Reported and `S` Alternative source. The documentation for FY2017 to FY2024
+carries the same labels (read 2026-12-02; uscogdata#92). The Bureau gives only
+the labels. It does not say which sources Alternative source covers, or how an
+item was imputed, so `source_adjusted` on an `S` or `M` item says that the
+amount is not as reported and no more.
 
 ## How the file is laid out
 
