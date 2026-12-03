@@ -19,12 +19,63 @@ A tibble with one row per government, fiscal year and measure.
 Each government's primary (own-service) expenditure by category, as
 \code{\link[=cog_spending]{cog_spending()}} returns it with \code{basis = "harmonized"} and \code{expenditure_concept = "primary"}, as a table with the NSS standard's observation columns. The measures are
 \verb{exp_<category>} for each spending category, \code{exp_education} (Education
-K-12, Higher Education and Other Education) and \code{exp_excl_education} (every
-other category). \code{exp_excl_education + exp_education} is the total that
-\code{cog_spending(category = "All Categories")} returns. Amounts are nominal
-U.S. dollars. No population is exported.
+K-12, Higher Education and Other Education), \code{exp_excl_education} (every
+other category) and \code{exp_common_functions}. \code{exp_excl_education + exp_education} is the total that \code{cog_spending(category = "All Categories")}
+returns. Amounts are nominal U.S. dollars. No population is exported.
 }
-\details{
+\section{Common functions}{
+
+\code{exp_common_functions} is the sum of ten categories most city governments
+perform: Police, Fire, Highways, Parks & Recreation, Libraries, Sewerage &
+Solid Waste, General Government, Housing & Community, Protective Inspection,
+and Judicial & Legal. It is for comparing cities, where total spending mostly
+shows which services a government runs: a city that runs a hospital, a
+utility, a transit system or its schools spends far more per resident than
+one whose county or special districts do. The ten categories are already in
+\code{exp_excl_education}, so \code{exp_common_functions} is not added to a total.
+
+Nine of the ten are counted whole. Of General Government the measure counts
+three Census functions: financial administration (23), central staff services
+(29) and general public buildings (31). It leaves out social insurance
+administration (22) and "Other and Unallocable" (89), a residual for spending
+a government does not assign to a function. In FY2022 that residual was 30\%
+to 88\% of General Government in 11 large cities examined, and $1.06 billion
+of Boston's $1.20 billion, so counting it would rank cities partly by how
+much they file as unallocable. \code{exp_general_government} still holds the whole
+category. The function names are from the Census Bureau's \emph{Government
+Finance and Employment Classification Manual} (2006).
+
+The sum is over the categories a government reports. A government that does
+not run one of the ten, such as a city whose county runs the courts, shows
+less, and the per-category measures show which are present.
+
+The list is this package's own. Two published lists were considered:
+\itemize{
+\item The Pew Charitable Trusts, \emph{The Cost of Local Government in Philadelphia}
+(2019), groups as "Municipal": police, fire, solid waste management,
+inspection and regulation, parking, highways, parks and recreation, and
+libraries.
+\url{https://www.pew.org/-/media/assets/2019/03/pri_the_cost_of_local_government_in_philadelphia_report.pdf}
+\item Harvey E. Brazer, \emph{City Expenditures in the United States} (National
+Bureau of Economic Research, 1959), Appendix A, names as "common"
+functions: police and fire protection, streets and highways, sanitation,
+health other than hospitals, recreation, general control, and general
+public buildings. \url{https://www.nber.org/system/files/chapters/c9204/c9204.pdf}
+}
+
+The list here is used because it names more functions than either, and each
+of the ten categories is also published as its own measure. Against Pew's it adds
+sewerage, general government, housing and community, and judicial and
+legal, and leaves out parking. Sewerage and solid waste are one category in
+this package, so both are counted; Pew counts solid waste only. The Census
+Bureau's \emph{City Government Finances} reports for 1964, 1966, 1970, 1974, 1983
+and 1992 and its 2006 \emph{Government Finance and Employment Classification
+Manual} were searched on 2026-12-02 for a definition of common functions, and
+none was found.
+}
+
+\section{Evidence class}{
+
 \code{evidence_class} follows the standard's crosswalk of \code{impute_flag}: \code{R} is
 \code{administrative_count}, \code{I} is \code{official_modeled_estimate}, and \code{A}, \code{M} and
 \code{S} are \code{source_adjusted}. A sum takes the weakest class among its items.
@@ -49,6 +100,7 @@ warning names the count).
 The table is a plain tibble. \code{scripts/release-nss.R} in the source
 repository validates it against the standard and writes a release.
 }
+
 \seealso{
 \code{\link[=cog_nss_measures]{cog_nss_measures()}}
 }

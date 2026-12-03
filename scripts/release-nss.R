@@ -98,6 +98,26 @@ one fiscal year (", fy, "), from the Civilytics U.S. Census of Governments finan
 - `exp_education` is the sum of `exp_education_k_12`, `exp_higher_education` and
   `exp_other_education`.
 - `exp_excl_education` is the sum of every other category.
+- `exp_common_functions` is the sum of ten categories most city governments
+  perform: Police, Fire, Highways, Parks & Recreation, Libraries, Sewerage &
+  Solid Waste, General Government, Housing & Community, Protective Inspection,
+  and Judicial & Legal. Of General Government it counts financial
+  administration, central staff services and general public buildings (Census
+  functions 23, 29 and 31) and leaves out social insurance administration (22)
+  and the residual Other and Unallocable (89), so it is less than the sum of the
+  ten `exp_<category>` measures wherever a government reports that residual;
+  `exp_general_government` holds the whole category. Use it to compare cities, where total spending mostly
+  shows which services a government runs (a hospital, a utility, a transit
+  system, its schools). It sums the categories a government reports, so a
+  government that does not run one of the ten shows less; the per-category
+  measures show which are present. Its ten categories are already inside
+  `exp_excl_education`, so never add it to a total. The list is this
+  package's own. It names more functions than the two published lists it was
+  compared with: the Pew Charitable Trusts' "Municipal" group (*The Cost of
+  Local Government in Philadelphia*, 2019), which has parking and lacks
+  sewerage, general government, housing and community, and judicial and legal;
+  and Harvey E. Brazer's "common" functions (*City Expenditures in the United
+  States*, NBER, 1959).
 - `exp_excl_education + exp_education` is a government's total primary
   (own-service) expenditure, the same total `cog_spending()` returns with
   `expenditure_concept = \"primary\"` and `basis = \"harmonized\"`. It covers
