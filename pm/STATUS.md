@@ -7,24 +7,27 @@
 
 ## Where this stands
 
-uscogdata reads the public Census of Governments finance corpus from R. A remote session now opens in under half a second after the first, because the package keeps the small metadata tables on disk and checks them against the manifest. Heavy work is still fastest through `cog_mirror()`, which doesn't yet check what it downloads (#83). Rows can carry the months each survey year covers; the cog-api half of that (#77) is still open. The corpus published on Nov 13 gives six formerly unnamed governments their names, and 60 keep Census's "NOT AVAILABLE".
+The NSS export now carries a third summed measure, `exp_common_functions`: the spending of ten functions most city governments perform, for comparing cities that run different sets of services. It counts General Government without the residual "Other and Unallocable". Release `uscogdata@2026.12.03` holds it for fiscal year 2022, with every earlier figure unchanged. The `impute_flag` codes are now defined from the Census documentation. One small follow-up is open on where the category names are checked.
 
 ## Ready to work on next
 
 - **#83** cog_mirror() records a file as downloaded without checking its sha256 · `ws/corpus` — nothing is blocking it; something is currently wrong
+- **#89** Rollup scope notes misdescribe towns and complete county territories · `ws/api` — nothing is blocking it; something is currently wrong
+- **#91** cog_mirror() should hash a file it has just copied or downloaded · `ws/corpus` — nothing is blocking it; something is currently wrong
+- **#102** Check the common-function category names where the sum is formed · `ws/api` — nothing is blocking it; something is currently wrong
 - **#84** Low findings from the Nov 4 reviews: version-pinned messages, unstated vintages, cog_suggestions() edges · `ws/api` — nothing is blocking it; owed work from an earlier change
 - **#2** Extend population data to be households as an alternate spending denominator · `ws/corpus` — nothing is blocking it
 - **#77** Expose fiscal-year timing: what months each survey year covers, per government · `ws/api` — nothing is blocking it
-- **#74** CLAUDE.md's Current State section is frozen at 2026-08-03 · `ws/docs` — waiting on a person, not on other work
-- **#52** Release 11/11: design the data-correction intake (deferred; gates the API announcement) · `ws/corpus` — waiting on a person, not on other work
+- **#86** Serve lineage events, and add reorganized_as for a town that became a city · `ws/corpus` — nothing is blocking it
+- …and 6 more with nothing blocking them
 
 ## Workstreams
 
 | Stream | Commits since | Open | Debt | Owes docs |
 |---|---|---|---|---|
-| Query verbs and results | 0 | 2 | 1 | no |
-| Corpus, mirror, provenance | 0 | 3 | 0 | no |
-| Vignettes and guides | 0 | 1 | 1 | no |
+| Query verbs and results | 0 | 6 | 1 | no |
+| Corpus, mirror, provenance | 0 | 6 | 0 | no |
+| Vignettes and guides | 3 | 1 | 1 | no |
 
 ## CI
 
@@ -36,9 +39,9 @@ uscogdata reads the public Census of Governments finance corpus from R. A remote
 
 _Nothing blocks anything else, so there is no graph to draw._
 
-- Marker: `441bfb2b` (2026-11-13)
-- Commits since: 0
-- Open issues: 6
+- Marker: `08e9c3d8` (2026-12-02)
+- Commits since: 5
+- Open issues: 14
 
 </details>
 

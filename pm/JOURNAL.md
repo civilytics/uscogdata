@@ -13,6 +13,12 @@ file carries the reasoning and the pointers.
 
 ---
 
+## 2026-12-03 · api · a common-functions spending measure in the NSS export
+
+**Why:** total spending mostly shows which services a city runs, so comparing cities needs a fixed list of functions. General Government is counted without its "Other and Unallocable" residual, which was 30% to 88% of the category in 11 large cities.
+**Obligates:** #102 (check the category names where the sum is formed)
+**Refs:** #95, #92, #99, #100, #101, a09e497, a71616e, `uscogdata@2026.12.03`
+
 ## 2026-12-02 · api · FY2022 government finances exported in the NSS standard
 
 **Why:** the standard needs government observations. The package returns plain tables with no private dependency, so public CI passes; #96 corrected the measures' wording (primary, not direct, expenditure) and the recorded manifest hash.
