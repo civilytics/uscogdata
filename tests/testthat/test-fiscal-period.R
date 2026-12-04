@@ -323,6 +323,7 @@ test_that("a verb counts month-only rows in its fiscal_period provenance", {
                    fiscal_year_end = 9L)
   })
   m <- cog_spending(broward, 2020, category = "Police", fiscal_period = TRUE)
+  expect_gt(nrow(m), 0L)
   expect_true(all(m$fiscal_year_end_inferred))
   expect_equal(unique(m$period_end), as.Date("2019-09-30"))
   expect_identical(attr(m, "provenance")$transformations$fiscal_period$rows_inferred,

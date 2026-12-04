@@ -72,7 +72,9 @@
 #' first, only while the period has fewer months than its length in days
 #' calls for (365 days is 12 months), so every fiscal year averages 12.
 #' February 15, 2018 to February 14, 2019 covers March 2018 through February
-#' 2019.
+#' 2019. Where February changes length between a period's two years, one
+#' February can be counted in two neighbouring fiscal years. That is
+#' deliberate: every period must hold 12 months.
 #'
 #' @param start,end Scalar Dates, inclusive.
 #' @return Date vector of first-of-month dates.

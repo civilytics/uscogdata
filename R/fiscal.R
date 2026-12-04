@@ -620,6 +620,7 @@ cog_survey_year <- function(govid, date) {
 #'   `borrowed_from`.
 #' @noRd
 .display_periods <- function(con, govids, years) {
+  stopifnot(length(govids) == length(years))
   years <- as.integer(years)
   fp <- .fiscal_periods_for(con, govids, years)
   out <- tibble::tibble(

@@ -153,6 +153,13 @@ test_that("a disagreeing year borrows, and a year end change repeats a label", {
   expect_length(cog_survey_years_for_label("x", 2012L), 0L)
 })
 
+test_that(".display_periods reports a month-only year end as inferred", {
+  local_mocked_bindings(.fiscal_year_lookup = mock_history("x", 1975L, 2L, 12L))
+  d <- uscogdata:::.display_periods(NULL, "x", 1975L)
+  expect_equal(d$year_end_source, "inferred")
+  expect_equal(d$period_end, as.Date("1974-12-31"))
+})
+
 test_that(".display_periods borrows only for pairs with no usable year end", {
   # 2011 is reported; 2012 disagrees (NA) and borrows 2011's year end.
   local_mocked_bindings(.fiscal_year_lookup = mock_history(
