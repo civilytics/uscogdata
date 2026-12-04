@@ -101,10 +101,6 @@ FY1978, 5\% to 6\% of FY1988 to FY1990, and 3\% to 14\% of FY1967 to FY1976, whe
 the value is zero or not a date. Every other year is under 3\%. These shares
 are of state, county, municipal and township governments, measured on the
 public corpus on 2026-12-03 with \code{data-raw/measure_fiscal_year_end.R}.
-
-From FY2023 the source files mark some rows as estimates carried forward
-from an earlier year. The periods here describe the survey year, not the
-year a carried-forward row's data pertain to.
 }
 
 \examples{

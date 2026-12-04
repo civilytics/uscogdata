@@ -71,6 +71,38 @@ FY1978, 5\% to 6\% of FY1988 to FY1990, and 3\% to 14\% of FY1967 to FY1976, whe
 the value is zero or not a date. Every other year is under 3\%. These shares
 are of state, county, municipal and township governments, measured on the
 public corpus on 2026-12-03 with \code{data-raw/measure_fiscal_year_end.R}.
+}
+
+\section{Survey year, fiscal year and calendar year}{
+
+Three years name the same figure. The survey year is the corpus's \code{year}, and
+it is the key for finances on their own and for grouping governments. A
+fiscal year is the twelve months a government budgets over. Readers usually
+name a fiscal year by the calendar year it ends in, and \code{\link[=cog_fiscal_label]{cog_fiscal_label()}}
+gives that name with the months behind it. A calendar year is January to
+December, the unit of most economic series. This is the usual naming
+convention, not every government's own: some write "2019-20" for the year
+ending June 2020.
+
+For survey year 2017 and a county, city or township:\tabular{lll}{
+   \code{fiscal_year_end} \tab Survey year 2017 covers \tab Labeled \cr
+   630 \tab July 2016 to June 2017 \tab FY2017 \cr
+   228 \tab March 2016 to February 2017 \tab FY2017 \cr
+   930 \tab October 2015 to September 2016 \tab FY2016 \cr
+   1231 \tab January to December 2016 \tab FY2016 \cr
+}
+
+
+The two names differ for any government whose year ends July to December.
+Denver's fiscal year is January to December. Its federal aid (category
+"IG Federal", nominal) is $15.3 million in survey year 2020 and $339.2
+million in survey year 2021, because the CARES Act money it received in
+calendar 2020 is filed under survey year 2021 (run 2026-12-03 on the public
+corpus). Denver calls January to December 2020 its FY2020;
+\code{cog_fiscal_label()} gives it that name and the survey year stays 2021.
+\code{calendar_year}, on the results of \code{cog_fiscal_periods()} and
+\code{\link[=cog_survey_year]{cog_survey_year()}} and on verbs called with \code{fiscal_period = TRUE}, is the
+calendar year of \code{period_end}.
 
 From FY2023 the source files mark some rows as estimates carried forward
 from an earlier year. The periods here describe the survey year, not the

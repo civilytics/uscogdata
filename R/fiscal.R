@@ -283,6 +283,36 @@
 #' are of state, county, municipal and township governments, measured on the
 #' public corpus on 2026-12-03 with `data-raw/measure_fiscal_year_end.R`.
 #'
+#' @section Survey year, fiscal year and calendar year:
+#' Three years name the same figure. The survey year is the corpus's `year`, and
+#' it is the key for finances on their own and for grouping governments. A
+#' fiscal year is the twelve months a government budgets over. Readers usually
+#' name a fiscal year by the calendar year it ends in, and [cog_fiscal_label()]
+#' gives that name with the months behind it. A calendar year is January to
+#' December, the unit of most economic series. This is the usual naming
+#' convention, not every government's own: some write "2019-20" for the year
+#' ending June 2020.
+#'
+#' For survey year 2017 and a county, city or township:
+#'
+#' | `fiscal_year_end` | Survey year 2017 covers | Labeled |
+#' |---|---|---|
+#' | 630 | July 2016 to June 2017 | FY2017 |
+#' | 228 | March 2016 to February 2017 | FY2017 |
+#' | 930 | October 2015 to September 2016 | FY2016 |
+#' | 1231 | January to December 2016 | FY2016 |
+#'
+#' The two names differ for any government whose year ends July to December.
+#' Denver's fiscal year is January to December. Its federal aid (category
+#' "IG Federal", nominal) is $15.3 million in survey year 2020 and $339.2
+#' million in survey year 2021, because the CARES Act money it received in
+#' calendar 2020 is filed under survey year 2021 (run 2026-12-03 on the public
+#' corpus). Denver calls January to December 2020 its FY2020;
+#' `cog_fiscal_label()` gives it that name and the survey year stays 2021.
+#' `calendar_year`, on the results of `cog_fiscal_periods()` and
+#' [cog_survey_year()] and on verbs called with `fiscal_period = TRUE`, is the
+#' calendar year of `period_end`.
+#'
 #' From FY2023 the source files mark some rows as estimates carried forward
 #' from an earlier year. The periods here describe the survey year, not the
 #' year a carried-forward row's data pertain to.
@@ -501,8 +531,8 @@ cog_survey_year <- function(govid, date) {
   sm <- month.name[as.integer(format(s, "%m"))]
   em <- month.name[as.integer(format(e, "%m"))]
   out[ok] <- ifelse(sy == ey,
-                    paste0(sm, "–", em, " ", ey),
-                    paste0(sm, " ", sy, "–", em, " ", ey))
+                    paste0(sm, "\u2013", em, " ", ey),
+                    paste0(sm, " ", sy, "\u2013", em, " ", ey))
   out
 }
 

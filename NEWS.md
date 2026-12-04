@@ -98,6 +98,36 @@ FY1988 to FY1990, and 3% to 14% in FY1967 to FY1976; every other year is under 3
 FY1973 to FY1976 most governments record only a month (1 to 12). That is read as the
 month's last day and flagged in `fiscal_year_end_inferred`. `?cog_fiscal_periods` has
 the details.
+## Calendar year and fiscal-year labels
+
+`cog_fiscal_periods()`, `cog_survey_year()` and the verbs called with
+`fiscal_period = TRUE` gain `calendar_year`, the calendar year of `period_end`. The
+survey year stays the corpus's key, and `year`, the filters and the default columns
+are unchanged. `cog_fiscal_label(govid, years)` names each fiscal year by the
+calendar year it ends in, with its months: survey year 2021 for a government whose
+year ends December 31 is `"FY2020"`, January to December 2020. It reports whether the
+year end was `reported`, `inferred` (a month-only code), `borrowed` from the nearest
+survey year that has one, or `none`, and marks labels that repeat after a change of
+fiscal year end. `cog_survey_years_for_label(govid, fy)` is the reverse lookup. Naming
+a fiscal year by the year it ends in is the usual convention, not every government's
+own. `?cog_fiscal_periods` has a table and the Denver example. A borrowed year end
+appears only in `cog_fiscal_label()` and in the real-dollar index; `period_start` and
+`period_end` stay `NA` where the year end is not reported (#77).
+
+## Real dollars use the months each fiscal year covers
+
+`amt_real` now divides by the CPIAUCSL average over the months of the row's own fiscal
+year, where it used the annual average of the survey year. The target stays the annual
+average of `adjust_to_year`. A row with no period falls back to the survey year's
+annual average, and the provenance counts those rows. Almost every real figure
+changes slightly. For Broward County, whose fiscal year ends September 30, FY2020
+real figures rise by about 1.8% (the CPI ratio, 258.8558 over 254.3583). For Denver,
+survey year 2022 holds January to December 2021: the old divisor was the 2022 average
+(292.626), the new is the 2021 average (270.973), and its real figures for 2022 rise by
+about 8.0% (computed from the FRED series on 2026-12-03). A period that runs past the
+last month of the bundled CPI stops with an error naming the first missing month
+(#77).
+
 ## `cog_suggestions()` builds coverage suggestions without a second verb call
 
 `cog_spending()` and `cog_revenue()` attach harmonization-recipe suggestions as
