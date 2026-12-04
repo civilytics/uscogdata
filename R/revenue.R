@@ -49,7 +49,8 @@
 #'   optional `amt_per_capita_nominal`, optional `amt_per_capita_real`,
 #'   optional `pop_source`, `codes_included`, `aggregate_fallback`, `notes`,
 #'   `value_source` when `complete = TRUE`, and `fiscal_year_end`,
-#'   `period_start` and `period_end` when `fiscal_period = TRUE`.
+#'   `fiscal_year_end_inferred`, `period_start`, `period_end` and
+#'   `calendar_year` when `fiscal_period = TRUE`.
 #' @export
 cog_revenue <- function(govid = NULL, years, category = NULL,
                         per_capita = FALSE, adjust_to_year = NULL,

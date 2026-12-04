@@ -13,7 +13,8 @@ ny_state <- "360000227535"
 dc       <- "112001124214"
 broward  <- "121011212191"
 
-fiscal_cols <- c("fiscal_year_end", "period_start", "period_end")
+fiscal_cols <- c("fiscal_year_end", "fiscal_year_end_inferred", "period_start",
+                 "period_end", "calendar_year")
 
 # --- the rule itself (no corpus) ----------------------------------------------
 
@@ -142,7 +143,7 @@ test_that("cog_revenue and cog_balances take fiscal_period", {
 
   bal <- suppressMessages(cog_balances(al_state, 2020, fiscal_period = TRUE))
   expect_gt(nrow(bal), 0L)
-  expect_identical(tail(names(bal), 3L), fiscal_cols)
+  expect_identical(tail(names(bal), length(fiscal_cols)), fiscal_cols)
   expect_true(all(bal$period_end == as.Date("2020-09-30")))
   expect_true(attr(bal, "provenance")$transformations$fiscal_period$applied)
 })
@@ -152,14 +153,14 @@ test_that("fiscal_period composes with per_capita, adjust_to_year, limit and com
   r <- cog_spending(broward, 2020, per_capita = TRUE, adjust_to_year = 2020,
                     fiscal_period = TRUE, limit = 3)
   expect_equal(nrow(r), 3L)
-  expect_identical(tail(names(r), 3L), fiscal_cols)
+  expect_identical(tail(names(r), length(fiscal_cols)), fiscal_cols)
   expect_true(all(r$period_end == as.Date("2019-09-30")))
   expect_false(is.null(attr(r, "total_rows")))
 
   cpl <- suppressMessages(cog_spending(broward, 2020, category = "Police",
                                        complete = TRUE, fiscal_period = TRUE))
   expect_true("value_source" %in% names(cpl))
-  expect_identical(tail(names(cpl), 3L), fiscal_cols)
+  expect_identical(tail(names(cpl), length(fiscal_cols)), fiscal_cols)
 })
 
 test_that("fiscal_period is validated", {
@@ -190,6 +191,10 @@ test_that("cog_fiscal_periods() returns the govid x years grid, NA where unknown
 
   # FY2018 is not in the fixture.
   expect_true(all(is.na(fp$period_end[fp$year == 2018])))
+  # calendar_year is NA exactly where period_end is, never 0.
+  expect_true(all(is.na(fp$calendar_year[fp$year == 2018])))
+  expect_identical(is.na(fp$calendar_year), is.na(fp$period_end))
+  expect_type(fp$calendar_year, "integer")
 })
 
 test_that("cog_fiscal_periods() matches the verb columns", {
@@ -255,6 +260,72 @@ test_that("cog_survey_year() validates its inputs", {
 })
 
 test_that("new helpers are exported", {
-  expect_true(all(c("cog_fiscal_periods", "cog_survey_year") %in%
+  expect_true(all(c("cog_fiscal_periods", "cog_survey_year", "cog_fiscal_label",
+                    "cog_survey_years_for_label") %in%
                     getNamespaceExports("uscogdata")))
+})
+
+test_that("month-only year ends are read as the last day of the month", {
+  n <- uscogdata:::.normalize_fiscal_year_end(c(12L, 6L, 9L, 2L, 1231L, NA, 0L))
+  expect_equal(n$fye, c(1231L, 630L, 930L, 229L, 1231L, NA, 0L))
+  expect_equal(n$inferred, c(TRUE, TRUE, TRUE, TRUE, FALSE, NA, FALSE))
+})
+
+test_that("a month-only February year end respects leap years", {
+  p <- uscogdata:::.survey_period(
+    year = c(1975L, 1976L), fiscal_year_end = c(2L, 2L),
+    gov_type = c(2L, 2L), canonical_govid = c("x", "x"))
+  expect_equal(p$period_end, as.Date(c("1975-02-28", "1976-02-29")))
+  expect_equal(p$period_start, as.Date(c("1974-03-01", "1975-03-01")))
+})
+
+test_that("month-only year ends give the same period as their MMDD form", {
+  a <- uscogdata:::.survey_period(rep(1974L, 3), c(12L, 6L, 9L), rep(2L, 3), rep("x", 3))
+  b <- uscogdata:::.survey_period(rep(1974L, 3), c(1231L, 630L, 930L), rep(2L, 3), rep("x", 3))
+  expect_equal(a, b)
+})
+
+test_that("calendar_year is the year the fiscal year ends in", {
+  p <- cog_fiscal_periods(c(ga_state, broward, al_state), 2020L)
+  expect_equal(p$calendar_year, c(2020L, 2019L, 2020L))  # 630; local 930; state 930
+})
+
+test_that("verbs carry calendar_year after period_end, and only on request", {
+  s <- cog_spending(broward, 2020, category = "Police", fiscal_period = TRUE)
+  expect_equal(tail(names(s), 5),
+               c("fiscal_year_end", "fiscal_year_end_inferred", "period_start",
+                 "period_end", "calendar_year"))
+  expect_equal(unique(s$calendar_year), 2019L)
+  expect_false("calendar_year" %in% names(cog_spending(broward, 2020, category = "Police")))
+  z <- cog_spending(broward, 2020, category = "No such category", fiscal_period = TRUE)
+  expect_identical(z$calendar_year, integer(0))
+})
+
+test_that("a month-only February is inferred on the exported functions", {
+  local_mocked_bindings(.fiscal_year_lookup = function(con, govids, years) {
+    tibble::tibble(canonical_govid = "x", year = 1975L, gov_type = 2L,
+                   fiscal_year_end = 2L)
+  })
+  p <- cog_fiscal_periods("x", 1975)
+  expect_true(p$fiscal_year_end_inferred)
+  expect_equal(p$fiscal_year_end, 229L)  # reported as 229 whatever the year
+  expect_equal(p$period_end, as.Date("1975-02-28"))
+  expect_equal(p$calendar_year, 1975L)
+})
+
+test_that("a verb counts month-only rows in its fiscal_period provenance", {
+  s <- cog_spending(broward, 2020, category = "Police", fiscal_period = TRUE)
+  expect_identical(attr(s, "provenance")$transformations$fiscal_period$rows_inferred, 0L)
+
+  # The same call with Broward's 2020 year end recorded as the month only.
+  local_mocked_bindings(.fiscal_year_lookup = function(con, govids, years) {
+    tibble::tibble(canonical_govid = broward, year = 2020L, gov_type = 1L,
+                   fiscal_year_end = 9L)
+  })
+  m <- cog_spending(broward, 2020, category = "Police", fiscal_period = TRUE)
+  expect_gt(nrow(m), 0L)
+  expect_true(all(m$fiscal_year_end_inferred))
+  expect_equal(unique(m$period_end), as.Date("2019-09-30"))
+  expect_identical(attr(m, "provenance")$transformations$fiscal_period$rows_inferred,
+                   nrow(m))
 })

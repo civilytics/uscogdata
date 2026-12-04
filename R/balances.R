@@ -39,7 +39,13 @@
 #' @param per_capita Divide holdings by population. Note this is a **stock per
 #'   resident** (reserves per person), which is *not* comparable to
 #'   [cog_spending()]'s per-capita figures -- those are a flow per person.
-#' @param adjust_to_year Deflate to this year's dollars (CPI-U).
+#' @param adjust_to_year Deflate to this year's dollars (CPI-U), each row by
+#'   the CPI of its own fiscal months, as in [cog_spending()]. A balance is
+#'   measured on the year's last day, but it is deflated by the year's average
+#'   CPI, the same index as spending and revenue, so one government-year has
+#'   one price level across every verb. For a June 30 year that reads the
+#'   balance at prices about six months before the date it describes, which
+#'   puts the real balance lower by about half a year's inflation.
 #' @param basis Accepted for uniformity with the money verbs, but currently a
 #'   **no-op**: `harmonization_map` carries no balance-code rows, so harmonized
 #'   and raw space are identical for holdings. Reported in
@@ -53,10 +59,13 @@
 #'   `total_rows`.
 #' @param offset Rows to skip before `limit` starts counting (0-based).
 #'   Ignored if `limit` is `NULL`; defaults to `0L` when `limit` is set.
-#' @param fiscal_period If `TRUE`, add `fiscal_year_end`, `period_start` and
-#'   `period_end` to every row, as [cog_spending()] does. Holdings are a stock
-#'   measured at the end of the fiscal year, so `period_end` is the date the
-#'   balance describes and `period_start` is the start of that fiscal year.
+#' @param fiscal_period If `TRUE`, add `fiscal_year_end`,
+#'   `fiscal_year_end_inferred`, `period_start`, `period_end` and
+#'   `calendar_year` to every row, as [cog_spending()] does. An inferred
+#'   February is reported as `229` whatever the year; `period_end` carries the
+#'   actual month end. Holdings are a stock measured at the end of the
+#'   fiscal year, so `period_end` is the date the balance describes and
+#'   `period_start` is the start of that fiscal year.
 #'   Defaults to `FALSE`, which leaves the result unchanged.
 #'
 #' @return Tibble with columns `year`, `canonical_govid`, `gov_name`,
@@ -66,8 +75,8 @@
 #'   `adjust_to_year` is set), and optional `amt_per_capita_real` (only when
 #'   **both** `per_capita = TRUE` and `adjust_to_year` are set -- there is no
 #'   nominal per-capita column to deflate otherwise), and `fiscal_year_end`,
-#'   `period_start` and `period_end` when `fiscal_period = TRUE`. Amounts are
-#'   full US dollars.
+#'   `fiscal_year_end_inferred`, `period_start`, `period_end` and
+#'   `calendar_year` when `fiscal_period = TRUE`. Amounts are full US dollars.
 #'
 #'   Carries a `provenance` attribute matching
 #'   `inst/schemas/provenance-v1.json`, whose `balance_caveats` block reports
@@ -179,7 +188,9 @@ cog_balances <- function(govid = NULL, years, category = NULL,
   # amt_per_capita_real rather than needing amt_per_capita_nominal recomputed.
   if (isTRUE(per_capita)) result <- .attach_per_capita(result, con)
   if (!is.null(adjust_to_year)) {
-    result <- .attach_real_dollars(result, adjust_to_year, per_capita)
+    result <- .attach_real_dollars(result, adjust_to_year, per_capita, con)
+    real_dollars <- attr(result, ".real_dollars")
+    attr(result, ".real_dollars") <- NULL
   }
   if (fiscal_period) result <- .attach_fiscal_period(result, con)
 
@@ -200,6 +211,7 @@ cog_balances <- function(govid = NULL, years, category = NULL,
   if (fiscal_period) {
     prov$transformations$fiscal_period <- .fiscal_period_provenance(result)
   }
+  if (!is.null(adjust_to_year)) prov$transformations$real_dollars <- real_dollars
 
   prov$balance_caveats <- .balance_caveats(
     con, prov$codes_summed$observed, years

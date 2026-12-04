@@ -5,7 +5,9 @@
 # reports, by survey year and government type (0-3):
 #
 #   * government-years with no fiscal_year_end on any row (missing),
-#   * values of 0, and values that are not a valid MMDD date (implausible),
+#   * values of 0, values 1-12 (month-only: read as that month's last day), and
+#     other values that are not a valid MMDD date (implausible),
+#   * the share of government-years usable after the month-only reading,
 #   * government-years whose rows disagree on the value,
 #   * the most common values,
 #   * how often a government's value changes between consecutive years,
@@ -55,12 +57,20 @@ measure_fiscal_year_end <- function(
       "SELECT year, type, COUNT(*) AS gov_years,
               SUM((fye IS NULL)::INT) AS missing,
               SUM((fye = 0)::INT) AS zero,
-              SUM((fye IS NOT NULL AND fye <> 0 AND NOT valid_mmdd(fye))::INT)
-                AS implausible,
+              SUM((fye BETWEEN 1 AND 12)::INT) AS month_only,
+              SUM((fye IS NOT NULL AND fye <> 0 AND NOT fye BETWEEN 1 AND 12
+                   AND NOT valid_mmdd(fye))::INT) AS implausible,
               SUM((n_values > 1)::INT) AS conflicting_within_year,
               SUM((n_null_rows > 0 AND n_null_rows < n_rows)::INT)
                 AS partly_missing
        FROM gy GROUP BY 1, 2 ORDER BY 1, 2"),
+    usable_by_year = q(
+      "SELECT year, COUNT(*) AS gov_years,
+              AVG((fye BETWEEN 1 AND 12)::INT) AS month_only_share,
+              1 - AVG((fye IS NULL OR fye = 0 OR n_values > 1
+                       OR NOT (fye BETWEEN 1 AND 12 OR valid_mmdd(fye)))::INT)
+                AS usable_after_month_only
+       FROM gy WHERE type BETWEEN 0 AND 3 GROUP BY 1 ORDER BY 1"),
     row_null_share = q(
       "SELECT year, COUNT(*) AS rows,
               AVG((fiscal_year_end IS NULL)::INT) AS null_share

@@ -138,6 +138,12 @@ one fiscal year (", fy, "), from the Civilytics U.S. Census of Governments finan
 - A government whose fiscal year end is missing for ", year, " has no period dates,
   and the standard requires them, so its rows are left out: ",
   n_without_period, " rows from ", n_govs_without, " governments.
+- Where the corpus records a fiscal year end as a month only (1 to 12), it is read as
+  the last day of that month, so a `period_end` can differ from the true date by up to
+  that month's length. The standard has no column that marks a date as inferred. The
+  corpus records month-only year ends for 79% to 92% of government-years in survey years
+  1973 to 1976 and 10% of 1972 (measured 2026-12-03 with
+  `data-raw/measure_fiscal_year_end.R`).
 - A category a government did not report has no row. A missing row is not a zero.
 - Within this release's scope, an absent `exp_education` means the government
   reported no education spending of its own. Denver reports none of its own: its

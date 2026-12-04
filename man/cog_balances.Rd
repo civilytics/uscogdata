@@ -45,7 +45,13 @@ out instead.}
 resident} (reserves per person), which is \emph{not} comparable to
 \code{\link[=cog_spending]{cog_spending()}}'s per-capita figures -- those are a flow per person.}
 
-\item{adjust_to_year}{Deflate to this year's dollars (CPI-U).}
+\item{adjust_to_year}{Deflate to this year's dollars (CPI-U), each row by
+the CPI of its own fiscal months, as in \code{\link[=cog_spending]{cog_spending()}}. A balance is
+measured on the year's last day, but it is deflated by the year's average
+CPI, the same index as spending and revenue, so one government-year has
+one price level across every verb. For a June 30 year that reads the
+balance at prices about six months before the date it describes, which
+puts the real balance lower by about half a year's inflation.}
 
 \item{basis}{Accepted for uniformity with the money verbs, but currently a
 \strong{no-op}: \code{harmonization_map} carries no balance-code rows, so harmonized
@@ -88,10 +94,13 @@ returns everything. Cannot be combined with \code{recipe} -- see \code{offset} a
 \item{offset}{Rows to skip before \code{limit} starts counting (0-based).
 Ignored if \code{limit} is \code{NULL}; defaults to \code{0L} when \code{limit} is set.}
 
-\item{fiscal_period}{If \code{TRUE}, add \code{fiscal_year_end}, \code{period_start} and
-\code{period_end} to every row, as \code{\link[=cog_spending]{cog_spending()}} does. Holdings are a stock
-measured at the end of the fiscal year, so \code{period_end} is the date the
-balance describes and \code{period_start} is the start of that fiscal year.
+\item{fiscal_period}{If \code{TRUE}, add \code{fiscal_year_end},
+\code{fiscal_year_end_inferred}, \code{period_start}, \code{period_end} and
+\code{calendar_year} to every row, as \code{\link[=cog_spending]{cog_spending()}} does. An inferred
+February is reported as \code{229} whatever the year; \code{period_end} carries the
+actual month end. Holdings are a stock measured at the end of the
+fiscal year, so \code{period_end} is the date the balance describes and
+\code{period_start} is the start of that fiscal year.
 Defaults to \code{FALSE}, which leaves the result unchanged.}
 }
 \value{
@@ -102,8 +111,8 @@ Tibble with columns \code{year}, \code{canonical_govid}, \code{gov_name},
 \code{adjust_to_year} is set), and optional \code{amt_per_capita_real} (only when
 \strong{both} \code{per_capita = TRUE} and \code{adjust_to_year} are set -- there is no
 nominal per-capita column to deflate otherwise), and \code{fiscal_year_end},
-\code{period_start} and \code{period_end} when \code{fiscal_period = TRUE}. Amounts are
-full US dollars.
+\code{fiscal_year_end_inferred}, \code{period_start}, \code{period_end} and
+\code{calendar_year} when \code{fiscal_period = TRUE}. Amounts are full US dollars.
 
 Carries a \code{provenance} attribute matching
 \code{inst/schemas/provenance-v1.json}, whose \code{balance_caveats} block reports

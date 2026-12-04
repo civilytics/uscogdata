@@ -15,7 +15,12 @@ with a \code{canonical_govid} column.}
 \value{
 Tibble with one row per requested government and year, in the
 order \code{govid} x \code{years}: \code{canonical_govid}, \code{year}, \code{fiscal_year_end}
-(integer MMDD), \code{period_start} and \code{period_end} (Dates, inclusive).
+(integer MMDD), \code{fiscal_year_end_inferred} (\code{TRUE} where the corpus
+recorded only a month, 1 to 12, read here as that month's last day),
+\code{period_start} and \code{period_end} (Dates, inclusive), and \code{calendar_year}
+(integer, the calendar year \code{period_end} falls in). An inferred February
+is reported as \code{229} whatever the year; \code{period_end} carries the actual
+month end.
 }
 \description{
 Returns the calendar months each survey year covers for each government.
@@ -60,9 +65,51 @@ with a June 30 year end, the two rules give the same months.
 A government can change its fiscal year end, so the periods are looked up
 per government-year. Where the corpus has no \code{fiscal_year_end} for a
 government-year, or the government has no rows that year, the period is
-\code{NA}. Most of FY1993 is \code{NA}: 99\% of its government-years have no usable
-value in the public corpus as of November 2026. So do 5\% to 11\% in FY1978
-and FY1987 to FY1990, and under 3\% in every other year.
+\code{NA}. In survey years 1973 to 1976 most governments (79\% to 92\%) record only
+a month, 1 to 12, which is read as that month's last day and flagged in
+\code{fiscal_year_end_inferred}; so are 10\% of survey year 1972's. The remaining
+government-years have no usable year end, because the value is missing, zero
+or not a date: 99\% of survey year 1993, 11\% of survey year 1987, 6\% of survey
+year 1978, 5\% to 6\% of survey years 1988 to 1990, and 3\% to 14\% of survey
+years 1967 to 1976. Every other survey year is under 3\%. These shares are of
+state, county, municipal and township governments, measured on the public
+corpus on 2026-12-03 with \code{data-raw/measure_fiscal_year_end.R}.
+
+An inferred February is reported as \code{fiscal_year_end = 229} whatever the
+year; \code{period_end} carries the actual month end, February 28 in a common
+year.
+}
+
+\section{Survey year, fiscal year and calendar year}{
+
+Three years name the same figure. The survey year is the corpus's \code{year}, and
+it is the key for finances on their own and for grouping governments. A
+fiscal year is the twelve months a government budgets over. Readers usually
+name a fiscal year by the calendar year it ends in, and \code{\link[=cog_fiscal_label]{cog_fiscal_label()}}
+gives that name with the months behind it. A calendar year is January to
+December, the unit of most economic series. This is the usual naming
+convention, not every government's own: some write "2019-20" for the year
+ending June 2020.
+
+For survey year 2017 and a county, city or township:\tabular{lll}{
+   \code{fiscal_year_end} \tab Survey year 2017 covers \tab Labeled \cr
+   630 \tab July 2016 to June 2017 \tab FY2017 \cr
+   228 \tab March 2016 to February 2017 \tab FY2017 \cr
+   930 \tab October 2015 to September 2016 \tab FY2016 \cr
+   1231 \tab January to December 2016 \tab FY2016 \cr
+}
+
+
+The two names differ for any government whose year ends July to December.
+Denver's fiscal year is January to December. Its federal aid (category
+"IG Federal", nominal) is $15.3 million in survey year 2020 and $339.2
+million in survey year 2021, because the CARES Act money it received in
+calendar 2020 is filed under survey year 2021 (run 2026-12-03 on the public
+corpus). Denver calls January to December 2020 its FY2020;
+\code{cog_fiscal_label()} gives it that name and the survey year stays 2021.
+\code{calendar_year}, on the results of \code{cog_fiscal_periods()} and
+\code{\link[=cog_survey_year]{cog_survey_year()}} and on verbs called with \code{fiscal_period = TRUE}, is the
+calendar year of \code{period_end}.
 
 From FY2023 the source files mark some rows as estimates carried forward
 from an earlier year. The periods here describe the survey year, not the

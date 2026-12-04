@@ -16,7 +16,10 @@ and \code{date} must have the same length, or one of them must have length 1.}
 \value{
 Tibble with one row per (\code{govid}, \code{date}) pair, in input order:
 \code{canonical_govid}, \code{date}, \code{year} (the survey year, \code{NA} when it cannot
-be determined), \code{fiscal_year_end}, \code{period_start} and \code{period_end}.
+be determined), \code{fiscal_year_end}, \code{fiscal_year_end_inferred},
+\code{period_start}, \code{period_end} and \code{calendar_year}. An inferred February is
+reported as \code{229} whatever the year; \code{period_end} carries the actual month
+end.
 }
 \description{
 Maps a date to the survey year whose fiscal period, for that government,
@@ -71,13 +74,19 @@ with a June 30 year end, the two rules give the same months.
 A government can change its fiscal year end, so the periods are looked up
 per government-year. Where the corpus has no \code{fiscal_year_end} for a
 government-year, or the government has no rows that year, the period is
-\code{NA}. Most of FY1993 is \code{NA}: 99\% of its government-years have no usable
-value in the public corpus as of November 2026. So do 5\% to 11\% in FY1978
-and FY1987 to FY1990, and under 3\% in every other year.
+\code{NA}. In survey years 1973 to 1976 most governments (79\% to 92\%) record only
+a month, 1 to 12, which is read as that month's last day and flagged in
+\code{fiscal_year_end_inferred}; so are 10\% of survey year 1972's. The remaining
+government-years have no usable year end, because the value is missing, zero
+or not a date: 99\% of survey year 1993, 11\% of survey year 1987, 6\% of survey
+year 1978, 5\% to 6\% of survey years 1988 to 1990, and 3\% to 14\% of survey
+years 1967 to 1976. Every other survey year is under 3\%. These shares are of
+state, county, municipal and township governments, measured on the public
+corpus on 2026-12-03 with \code{data-raw/measure_fiscal_year_end.R}.
 
-From FY2023 the source files mark some rows as estimates carried forward
-from an earlier year. The periods here describe the survey year, not the
-year a carried-forward row's data pertain to.
+An inferred February is reported as \code{fiscal_year_end = 229} whatever the
+year; \code{period_end} carries the actual month end, February 28 in a common
+year.
 }
 
 \examples{

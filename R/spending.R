@@ -90,7 +90,12 @@
 #'   (the latter for gov types 4/5 and any row whose population is missing
 #'   in that year).
 #' @param adjust_to_year Integer base year for CPI-U real-dollar conversion,
-#'   or `NULL` for nominal only.
+#'   or `NULL` for nominal only. Each row is divided by CPIAUCSL averaged over
+#'   the 12 months its fiscal year covers and multiplied by the base year's
+#'   annual average. Where a year's fiscal year end is not reported, the
+#'   months come from the nearest year that reports one; a government with
+#'   none in any year uses its survey year's annual average.
+#'   `provenance$transformations$real_dollars` counts both.
 #' @param basis `"harmonized"` (default) sums item codes through the
 #'   cross-vintage harmonization mapping (folding series-break-affected
 #'   codes onto a comparable target and excluding aggregate / discontinued
@@ -210,23 +215,29 @@
 #'   and `govids_missing` are empty -- there is no id list to report against --
 #'   and `provenance$scope$cohort` carries `state`, `type` and
 #'   `n_governments` instead. A `govid`-named cohort reports exactly as before.
-#' @param fiscal_period If `TRUE`, add three columns to every row:
+#' @param fiscal_period If `TRUE`, add five columns to every row:
 #'   `fiscal_year_end` (the government's fiscal year end that survey year, an
-#'   MMDD integer such as `630`), and `period_start` and `period_end` (Dates,
-#'   inclusive), the calendar months the row covers. `year` is the Census
-#'   survey year, which covers different months for different governments;
-#'   see "The survey-year rule" in [cog_fiscal_periods()]. The columns come
-#'   from each government-year's own `fiscal_year_end`, so a change of fiscal
-#'   year is respected, and are `NA` where the corpus has no value. The result
-#'   also gains `provenance$transformations$fiscal_period`. Defaults to
-#'   `FALSE`, which returns exactly the columns and provenance this verb
-#'   returned before the argument existed.
+#'   MMDD integer such as `630`), `fiscal_year_end_inferred` (`TRUE` where the
+#'   corpus recorded only a month, read as that month's last day),
+#'   `period_start` and `period_end` (Dates, inclusive), the calendar months
+#'   the row covers, and `calendar_year`, the calendar year `period_end` falls
+#'   in. `year` is the Census survey year, which covers different months for
+#'   different governments; see "The survey-year rule" in
+#'   [cog_fiscal_periods()]. The columns come from each government-year's own
+#'   `fiscal_year_end`, so a change of fiscal year is respected, and are `NA`
+#'   where the corpus has no value. An inferred February is reported as `229`
+#'   whatever the year; `period_end` carries the actual month end, February 28
+#'   in a common year. The result also gains
+#'   `provenance$transformations$fiscal_period`. Defaults to `FALSE`, which
+#'   returns exactly the columns and provenance this verb returned before the
+#'   argument existed.
 #' @return Tibble with columns `year`, `canonical_govid`, `gov_name`,
 #'   `spend_subtype`, `category`, `amt_nominal`, optional `amt_real`,
 #'   optional `amt_per_capita_nominal`, optional `amt_per_capita_real`,
 #'   optional `pop_source`, `codes_included`, `aggregate_fallback`, `notes`,
 #'   `value_source` when `complete = TRUE`, and `fiscal_year_end`,
-#'   `period_start` and `period_end` when `fiscal_period = TRUE`.
+#'   `fiscal_year_end_inferred`, `period_start`, `period_end` and
+#'   `calendar_year` when `fiscal_period = TRUE`.
 #'   Carries a `provenance` attribute matching `inst/schemas/provenance-v1.json`,
 #'   whose `completion` block reports `applied`, `rows_filled`, and the
 #'   per-year `absence_means` rule that was applied. When `limit` is set,
@@ -498,7 +509,9 @@ cog_spending <- function(govid = NULL, years, category = NULL,
 
   if (per_capita) result <- .attach_per_capita(result, con)
   if (!is.null(adjust_to_year)) {
-    result <- .attach_real_dollars(result, adjust_to_year, per_capita)
+    result <- .attach_real_dollars(result, adjust_to_year, per_capita, con)
+    real_dollars <- attr(result, ".real_dollars")
+    attr(result, ".real_dollars") <- NULL
   }
 
   # A recipe result doesn't go through spending_annotated(_harmonized) /
@@ -657,6 +670,7 @@ cog_spending <- function(govid = NULL, years, category = NULL,
   if (fiscal_period) {
     prov$transformations$fiscal_period <- .fiscal_period_provenance(result)
   }
+  if (!is.null(adjust_to_year)) prov$transformations$real_dollars <- real_dollars
   attr(result, "provenance") <- prov
   attr(result, ".popyear_range") <- NULL
   # Attached here, after every downstream transform (per_capita/real-dollar
@@ -923,20 +937,60 @@ cog_spending <- function(govid = NULL, years, category = NULL,
   result
 }
 
+#' Add real-dollar columns, each row adjusted by its own fiscal months.
+#'
+#' A row's nominal amount is divided by CPIAUCSL averaged over the months its
+#' fiscal year covers and multiplied by the annual average of
+#' `adjust_to_year`. The months come from [.display_periods()], so a year
+#' whose year end is not reported uses the year end borrowed from the nearest
+#' reported year; a government with none in any year falls back to the annual
+#' average of the survey year. What happened is returned in the `.real_dollars`
+#' attribute for the caller's provenance.
 #' @noRd
-.attach_real_dollars <- function(result, adjust_to_year, per_capita) {
+.attach_real_dollars <- function(result, adjust_to_year, per_capita, con) {
   if (nrow(result) == 0L) {
     result$amt_real <- numeric(0)
     if (per_capita) result$amt_per_capita_real <- numeric(0)
+    attr(result, ".real_dollars") <- .real_dollars_provenance(
+      character(0), logical(0), character(0))
     return(result)
   }
-  result$amt_real <- .inflate(result$amt_nominal, result$year, adjust_to_year)
+  pairs <- unique(tibble::tibble(canonical_govid = result$canonical_govid,
+                                 year = as.integer(result$year)))
+  per <- .display_periods(con, pairs$canonical_govid, pairs$year)
+  idx <- match(paste(result$canonical_govid, as.integer(result$year)),
+               paste(pairs$canonical_govid, pairs$year))
+  start  <- per$period_start[idx]
+  end    <- per$period_end[idx]
+  source <- per$year_end_source[idx]
+
+  result$amt_real <- .inflate_period(result$amt_nominal, start, end,
+                                     result$year, adjust_to_year)
   if (per_capita && "amt_per_capita_nominal" %in% names(result)) {
-    result$amt_per_capita_real <- .inflate(
-      result$amt_per_capita_nominal, result$year, adjust_to_year
+    result$amt_per_capita_real <- .inflate_period(
+      result$amt_per_capita_nominal, start, end, result$year, adjust_to_year
     )
   }
+  missing <- .cpi_period_average(start, end)$missing_month
+  attr(result, ".real_dollars") <- .real_dollars_provenance(
+    source, is.na(start) | is.na(end), missing)
   result
+}
+
+#' The `transformations$real_dollars` provenance block.
+#' @param source `year_end_source` per result row.
+#' @param fallback Per row, `TRUE` where the row used the survey year's
+#'   annual CPI because no period was available.
+#' @param missing Months skipped in the averages, as `"YYYY-MM"`.
+#' @noRd
+.real_dollars_provenance <- function(source, fallback, missing) {
+  list(
+    index = paste0("CPIAUCSL averaged over each row's fiscal months; ",
+                   "survey-year annual average where no year end is known"),
+    rows_borrowed_months = sum(source == "borrowed" & !fallback),
+    rows_annual_fallback = sum(fallback),
+    missing_months = as.character(missing)
+  )
 }
 
 #' Detect rows where expenditure_concept = "total" is reporting the

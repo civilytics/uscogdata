@@ -70,12 +70,14 @@ September 2016 with a September 30 year end, and January to December 2016 with a
 December 31 year end.
 
 `cog_spending()`, `cog_revenue()` and `cog_balances()` gain `fiscal_period = FALSE`.
-With `fiscal_period = TRUE`, every row gains three columns at the end:
-`fiscal_year_end`, an MMDD integer such as `630`, and `period_start` and `period_end`,
-the first and last day the row covers. They come from that government-year's own
-fiscal year end, so a change of fiscal year is respected, and they are `NA` where the
-corpus has no value. The provenance gains `transformations$fiscal_period`. The default
-returns the same columns and provenance as before.
+With `fiscal_period = TRUE`, every row gains five columns at the end:
+`fiscal_year_end`, an MMDD integer such as `630`; `fiscal_year_end_inferred`, `TRUE`
+where the corpus recorded only a month; `period_start` and `period_end`, the first and
+last day the row covers; and `calendar_year`, the calendar year `period_end` falls in.
+They come from that government-year's own fiscal year end, so a change of fiscal year
+is respected, and they are `NA` where the corpus has no value. The provenance gains
+`transformations$fiscal_period`. The default returns the same columns and provenance
+as before.
 
 ```r
 cog_spending("121011212191", years = 2020, category = "Police", fiscal_period = TRUE)
@@ -91,6 +93,51 @@ in calendar year Y. It changes the months for three states, Alabama and Michigan
 lists them as exceptions to the June 30 window, and the published corpus agrees for
 survey year 2020. The same documentation lists the District of Columbia, so it gets
 the state rule too, although the data has not confirmed it.
+
+Where the corpus has no usable year end, the period is `NA`. Measured on 2026-12-03,
+that is 99% of government-years in survey year 1993, 11% in survey year 1987, 6% in
+survey year 1978, 5% to 6% in survey years 1988 to 1990, and 3% to 14% in survey years
+1967 to 1976; every other survey year is under 3%. In survey years 1973 to 1976 most
+governments record only a month (1 to 12). That is read as the month's last day and
+flagged in `fiscal_year_end_inferred`. An inferred February is reported as
+`fiscal_year_end = 229` whatever the year, and `period_end` carries the actual month
+end. `?cog_fiscal_periods` has the details.
+
+## Calendar year and fiscal-year labels
+
+`cog_fiscal_periods()`, `cog_survey_year()` and the verbs called with
+`fiscal_period = TRUE` gain `calendar_year`, the calendar year of `period_end`. The
+survey year stays the corpus's key, and `year`, the filters and the default columns
+are unchanged. `cog_fiscal_label(govid, years)` names each fiscal year by the
+calendar year it ends in, with its months: survey year 2021 for a government whose
+year ends December 31 is `"FY2020"`, January to December 2020. It reports whether the
+year end was `reported`, `inferred` (a month-only code), `borrowed` from the nearest
+survey year that has one, or `none`, and marks labels that repeat after a change of
+fiscal year end. `cog_survey_years_for_label(govid, fy)` is the reverse lookup. Naming
+a fiscal year by the year it ends in is the usual convention, not every government's
+own. `?cog_fiscal_periods` has a table and the Denver example. A borrowed year end
+appears only in `cog_fiscal_label()`, `cog_survey_years_for_label()` and the
+real-dollar index; `period_start` and `period_end` stay `NA` where the year end is not
+reported (#77).
+
+## Real dollars use the months each fiscal year covers
+
+`amt_real` now divides by the CPIAUCSL average over the months of the row's own fiscal
+year, where it used the annual average of the survey year. The target stays the annual
+average of `adjust_to_year`. A year whose year end is not reported uses the months of
+the nearest year that reports one. A government with no usable year end in any survey
+year falls back to the survey year's annual average. The provenance counts both. A
+month that a mid-month year end splits exactly in half, such as February for a
+February 14 year end, is counted once, so every fiscal year averages 12 months.
+Almost every real figure changes slightly. For Broward County, whose fiscal year ends
+September 30, survey year 2020 is FY2019, October 2018 to September 2019, and its real
+figures rise by about 1.8% (the CPI ratio, 258.8558 over 254.3583). For Denver,
+survey year 2022 holds January to December 2021: the old divisor was the 2022 average
+(292.626), the new is the 2021 average (270.973), and its real figures for 2022 rise by
+about 8.0% (computed from the FRED series on 2026-12-03). A period that runs past the
+last month of the bundled CPI stops with an error naming the first missing month
+(#77).
+
 ## `cog_suggestions()` builds coverage suggestions without a second verb call
 
 `cog_spending()` and `cog_revenue()` attach harmonization-recipe suggestions as
