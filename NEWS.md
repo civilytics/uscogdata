@@ -120,8 +120,9 @@ appears only in `cog_fiscal_label()` and in the real-dollar index; `period_start
 year, where it used the annual average of the survey year. The target stays the annual
 average of `adjust_to_year`. A row with no period falls back to the survey year's
 annual average, and the provenance counts those rows. Almost every real figure
-changes slightly. For Broward County, whose fiscal year ends September 30, FY2020
-real figures rise by about 1.8% (the CPI ratio, 258.8558 over 254.3583). For Denver,
+changes slightly. For Broward County, whose fiscal year ends September 30, survey
+year 2020 is FY2019, October 2018 to September 2019, and its real figures rise by
+about 1.8% (the CPI ratio, 258.8558 over 254.3583). For Denver,
 survey year 2022 holds January to December 2021: the old divisor was the 2022 average
 (292.626), the new is the 2021 average (270.973), and its real figures for 2022 rise by
 about 8.0% (computed from the FRED series on 2026-12-03). A period that runs past the
