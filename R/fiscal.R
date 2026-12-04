@@ -673,6 +673,20 @@ cog_survey_year <- function(govid, date) {
 #' Borrowing and repeats both read the government's whole history in the
 #' corpus, not only the years requested.
 #'
+#' @section When the Census year end is wrong:
+#' `"reported"` means Census reported the year end, not that it is right.
+#' Census sometimes records the wrong year end for a run of survey years, and
+#' the label, the months and the real dollars then follow that error. In a
+#' check of ten large governments that the corpus shows changing their year
+#' end (2026-12-03, uscogdata#77), none of the 28 recorded changes fell in the
+#' year the government made it. Three were real changes recorded two to 14
+#' years late, and the rest were coding errors. Camden County, New Jersey, for
+#' example, carries June 30 from survey year 2000 through 2024, though New
+#' Jersey counties keep the calendar year. A repeated label next to a
+#' recorded change is more likely a coding error than a real change. Where it
+#' matters, check the year end against the government's annual financial
+#' report.
+#'
 #' @inheritSection cog_fiscal_periods The survey-year rule
 #' @param govid Character vector of `canonical_govid` values, or a data frame
 #'   with a `canonical_govid` column.
