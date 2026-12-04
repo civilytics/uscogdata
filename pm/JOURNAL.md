@@ -13,6 +13,12 @@ file carries the reasoning and the pointers.
 
 ---
 
+## 2026-12-04 · api · calendar-time functions in use; two data gaps found from cog_chat
+
+**Why:** PR #104's fiscal labels, calendar_year and fiscal-month real dollars are what cog_chat#264 built on. Using them on Denver and Harris County turned up a leap-day period start and an "IG Federal" category with nothing in it.
+**Obligates:** #106 (now also the leap-boundary month comment, roborev 14836), #107
+**Refs:** PR #104 (a503f58), Civilytics/cog_chat PR #268
+
 ## 2026-12-03 · api · a common-functions spending measure in the NSS export
 
 **Why:** total spending mostly shows which services a city runs, so comparing cities needs a fixed list of functions. General Government is counted without its "Other and Unallocable" residual, which was 30% to 88% of the category in 11 large cities.
