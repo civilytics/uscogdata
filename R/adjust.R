@@ -67,6 +67,13 @@
 #' month end (a `fiscal_year_end` such as 701), it is still 12 months: July
 #' 2, 2015 to July 1, 2016 covers July 2015 through June 2016.
 #'
+#' A month covered for exactly half its days (a year end of 214 in a common
+#' year, or 415, 615, 915 or 1115) is a tie. Ties are added, the last month
+#' first, only while the period has fewer months than its length in days
+#' calls for (365 days is 12 months), so every fiscal year averages 12.
+#' February 15, 2018 to February 14, 2019 covers March 2018 through February
+#' 2019.
+#'
 #' @param start,end Scalar Dates, inclusive.
 #' @return Date vector of first-of-month dates.
 #' @noRd
@@ -77,7 +84,13 @@
   month_end <- c(months[-1L], seq(last, by = "month", length.out = 2L)[2L]) - 1L
   covered <- as.integer(pmin(month_end, end) - pmax(months, start)) + 1L
   in_month <- as.integer(month_end - months) + 1L
-  months[covered * 2L > in_month]
+  keep <- covered * 2L > in_month
+  target <- round(as.numeric(end - start + 1L) / (365.2425 / 12))
+  for (i in rev(which(covered * 2L == in_month))) {
+    if (sum(keep) >= target) break
+    keep[i] <- TRUE
+  }
+  months[keep]
 }
 
 #' Average CPIAUCSL over the months of each period.

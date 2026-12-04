@@ -118,6 +118,28 @@ test_that("a year end other than a month end still averages 12 months", {
   expect_equal(a$cpi, 238.2429, tolerance = 1e-5)
 })
 
+test_that("a mid-month year end that splits a month in half still averages 12 months", {
+  # fiscal_year_end 214 in survey year 2019: February 15, 2018 to February 14,
+  # 2019. Each February is covered for exactly 14 of its 28 days; the split
+  # month goes to the end, so the months are March 2018 through February 2019.
+  # FRED average of Mar 2018-Feb 2019 = 251.7238333 (awk over CPIAUCSL.csv).
+  a <- uscogdata:::.cpi_period_average(as.Date("2018-02-15"), as.Date("2019-02-14"))
+  expect_equal(a$cpi, 251.7238333, tolerance = 1e-9)
+  pm <- uscogdata:::.period_months
+  expect_equal(format(range(pm(as.Date("2018-02-15"), as.Date("2019-02-14"))), "%Y-%m"),
+               c("2018-03", "2019-02"))
+  # Leap years break the tie on one side only, and the count stays 12.
+  expect_equal(format(range(pm(as.Date("2015-02-15"), as.Date("2016-02-14"))), "%Y-%m"),
+               c("2015-02", "2016-01"))
+  expect_equal(format(range(pm(as.Date("2016-02-15"), as.Date("2017-02-14"))), "%Y-%m"),
+               c("2016-02", "2017-01"))
+  for (end in c("2019-04-15", "2019-06-15", "2019-09-15", "2019-11-15")) {
+    e <- as.Date(end)
+    s <- seq(e, by = "-1 year", length.out = 2L)[2L] + 1L
+    expect_length(pm(s, e), 12L)
+  }
+})
+
 test_that("a fiscal year spanning October 2025 averages its other 11 months", {
   # FRED average of Jul 2025-Jun 2026 without October 2025 = 327.6449.
   a <- uscogdata:::.cpi_period_average(as.Date("2025-07-01"), as.Date("2026-06-30"))
