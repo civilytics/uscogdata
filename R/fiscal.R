@@ -178,7 +178,10 @@
   )
 }
 
-#' Append `fiscal_year_end`, `period_start` and `period_end` to a verb result.
+#' Append the five fiscal-period columns to a verb result.
+#'
+#' `fiscal_year_end`, `fiscal_year_end_inferred`, `period_start`,
+#' `period_end` and `calendar_year`, in that order.
 #'
 #' Joined by position rather than with `dplyr::left_join()`, so row order and
 #' the result's attributes are untouched. Rows with no `canonical_govid`
@@ -275,14 +278,19 @@
 #' A government can change its fiscal year end, so the periods are looked up
 #' per government-year. Where the corpus has no `fiscal_year_end` for a
 #' government-year, or the government has no rows that year, the period is
-#' `NA`. In FY1973 to FY1976 most governments (79% to 92%) record only a month,
-#' 1 to 12, which is read as that month's last day and flagged in
-#' `fiscal_year_end_inferred`; so are 10% of FY1972's. The remaining
-#' government-years have no usable year end: 99% of FY1993, 11% of FY1987, 6% of
-#' FY1978, 5% to 6% of FY1988 to FY1990, and 3% to 14% of FY1967 to FY1976, where
-#' the value is zero or not a date. Every other year is under 3%. These shares
-#' are of state, county, municipal and township governments, measured on the
-#' public corpus on 2026-12-03 with `data-raw/measure_fiscal_year_end.R`.
+#' `NA`. In survey years 1973 to 1976 most governments (79% to 92%) record only
+#' a month, 1 to 12, which is read as that month's last day and flagged in
+#' `fiscal_year_end_inferred`; so are 10% of survey year 1972's. The remaining
+#' government-years have no usable year end, because the value is missing, zero
+#' or not a date: 99% of survey year 1993, 11% of survey year 1987, 6% of survey
+#' year 1978, 5% to 6% of survey years 1988 to 1990, and 3% to 14% of survey
+#' years 1967 to 1976. Every other survey year is under 3%. These shares are of
+#' state, county, municipal and township governments, measured on the public
+#' corpus on 2026-12-03 with `data-raw/measure_fiscal_year_end.R`.
+#'
+#' An inferred February is reported as `fiscal_year_end = 229` whatever the
+#' year; `period_end` carries the actual month end, February 28 in a common
+#' year.
 #'
 #' @section Survey year, fiscal year and calendar year:
 #' Three years name the same figure. The survey year is the corpus's `year`, and
@@ -326,7 +334,9 @@
 #'   (integer MMDD), `fiscal_year_end_inferred` (`TRUE` where the corpus
 #'   recorded only a month, 1 to 12, read here as that month's last day),
 #'   `period_start` and `period_end` (Dates, inclusive), and `calendar_year`
-#'   (integer, the calendar year `period_end` falls in).
+#'   (integer, the calendar year `period_end` falls in). An inferred February
+#'   is reported as `229` whatever the year; `period_end` carries the actual
+#'   month end.
 #' @seealso [cog_survey_year()] for the reverse mapping; the `fiscal_period`
 #'   argument of [cog_spending()], [cog_revenue()] and [cog_balances()] to get
 #'   the same columns on every row.
@@ -389,8 +399,10 @@ cog_fiscal_periods <- function(govid, years) {
 #'   and `date` must have the same length, or one of them must have length 1.
 #' @return Tibble with one row per (`govid`, `date`) pair, in input order:
 #'   `canonical_govid`, `date`, `year` (the survey year, `NA` when it cannot
-#'   be determined), `fiscal_year_end`,
-#'   `fiscal_year_end_inferred`, `period_start`, `period_end` and `calendar_year`.
+#'   be determined), `fiscal_year_end`, `fiscal_year_end_inferred`,
+#'   `period_start`, `period_end` and `calendar_year`. An inferred February is
+#'   reported as `229` whatever the year; `period_end` carries the actual month
+#'   end.
 #' @seealso [cog_fiscal_periods()]
 #' @examples
 #' \dontrun{

@@ -182,19 +182,22 @@ and \code{govids_missing} are empty -- there is no id list to report against --
 and \code{provenance$scope$cohort} carries \code{state}, \code{type} and
 \code{n_governments} instead. A \code{govid}-named cohort reports exactly as before.}
 
-\item{fiscal_period}{If \code{TRUE}, add four columns to every row:
+\item{fiscal_period}{If \code{TRUE}, add five columns to every row:
 \code{fiscal_year_end} (the government's fiscal year end that survey year, an
 MMDD integer such as \code{630}), \code{fiscal_year_end_inferred} (\code{TRUE} where the
-corpus recorded only a month, read as that month's last day), and
+corpus recorded only a month, read as that month's last day),
 \code{period_start} and \code{period_end} (Dates, inclusive), the calendar months
-the row covers. \code{year} is the Census
-survey year, which covers different months for different governments;
-see "The survey-year rule" in \code{\link[=cog_fiscal_periods]{cog_fiscal_periods()}}. The columns come
-from each government-year's own \code{fiscal_year_end}, so a change of fiscal
-year is respected, and are \code{NA} where the corpus has no value. The result
-also gains \code{provenance$transformations$fiscal_period}. Defaults to
-\code{FALSE}, which returns exactly the columns and provenance this verb
-returned before the argument existed.}
+the row covers, and \code{calendar_year}, the calendar year \code{period_end} falls
+in. \code{year} is the Census survey year, which covers different months for
+different governments; see "The survey-year rule" in
+\code{\link[=cog_fiscal_periods]{cog_fiscal_periods()}}. The columns come from each government-year's own
+\code{fiscal_year_end}, so a change of fiscal year is respected, and are \code{NA}
+where the corpus has no value. An inferred February is reported as \code{229}
+whatever the year; \code{period_end} carries the actual month end, February 28
+in a common year. The result also gains
+\code{provenance$transformations$fiscal_period}. Defaults to \code{FALSE}, which
+returns exactly the columns and provenance this verb returned before the
+argument existed.}
 }
 \value{
 Tibble with columns \code{year}, \code{canonical_govid}, \code{gov_name},
@@ -202,8 +205,8 @@ Tibble with columns \code{year}, \code{canonical_govid}, \code{gov_name},
 optional \code{amt_per_capita_nominal}, optional \code{amt_per_capita_real},
 optional \code{pop_source}, \code{codes_included}, \code{aggregate_fallback}, \code{notes},
 \code{value_source} when \code{complete = TRUE}, and \code{fiscal_year_end},
-\code{fiscal_year_end_inferred}, \code{period_start} and \code{period_end} when
-\code{fiscal_period = TRUE}.
+\code{fiscal_year_end_inferred}, \code{period_start}, \code{period_end} and
+\code{calendar_year} when \code{fiscal_period = TRUE}.
 Carries a \code{provenance} attribute matching \code{inst/schemas/provenance-v1.json},
 whose \code{completion} block reports \code{applied}, \code{rows_filled}, and the
 per-year \code{absence_means} rule that was applied. When \code{limit} is set,

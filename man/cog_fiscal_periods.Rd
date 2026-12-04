@@ -18,7 +18,9 @@ order \code{govid} x \code{years}: \code{canonical_govid}, \code{year}, \code{fi
 (integer MMDD), \code{fiscal_year_end_inferred} (\code{TRUE} where the corpus
 recorded only a month, 1 to 12, read here as that month's last day),
 \code{period_start} and \code{period_end} (Dates, inclusive), and \code{calendar_year}
-(integer, the calendar year \code{period_end} falls in).
+(integer, the calendar year \code{period_end} falls in). An inferred February
+is reported as \code{229} whatever the year; \code{period_end} carries the actual
+month end.
 }
 \description{
 Returns the calendar months each survey year covers for each government.
@@ -63,14 +65,19 @@ with a June 30 year end, the two rules give the same months.
 A government can change its fiscal year end, so the periods are looked up
 per government-year. Where the corpus has no \code{fiscal_year_end} for a
 government-year, or the government has no rows that year, the period is
-\code{NA}. In FY1973 to FY1976 most governments (79\% to 92\%) record only a month,
-1 to 12, which is read as that month's last day and flagged in
-\code{fiscal_year_end_inferred}; so are 10\% of FY1972's. The remaining
-government-years have no usable year end: 99\% of FY1993, 11\% of FY1987, 6\% of
-FY1978, 5\% to 6\% of FY1988 to FY1990, and 3\% to 14\% of FY1967 to FY1976, where
-the value is zero or not a date. Every other year is under 3\%. These shares
-are of state, county, municipal and township governments, measured on the
-public corpus on 2026-12-03 with \code{data-raw/measure_fiscal_year_end.R}.
+\code{NA}. In survey years 1973 to 1976 most governments (79\% to 92\%) record only
+a month, 1 to 12, which is read as that month's last day and flagged in
+\code{fiscal_year_end_inferred}; so are 10\% of survey year 1972's. The remaining
+government-years have no usable year end, because the value is missing, zero
+or not a date: 99\% of survey year 1993, 11\% of survey year 1987, 6\% of survey
+year 1978, 5\% to 6\% of survey years 1988 to 1990, and 3\% to 14\% of survey
+years 1967 to 1976. Every other survey year is under 3\%. These shares are of
+state, county, municipal and township governments, measured on the public
+corpus on 2026-12-03 with \code{data-raw/measure_fiscal_year_end.R}.
+
+An inferred February is reported as \code{fiscal_year_end = 229} whatever the
+year; \code{period_end} carries the actual month end, February 28 in a common
+year.
 }
 
 \section{Survey year, fiscal year and calendar year}{
