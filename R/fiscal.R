@@ -52,7 +52,8 @@
   ok <- !is.na(year) & !is.na(month) & !is.na(day)
   if (any(ok)) {
     d <- pmin(day[ok], .days_in_month(year[ok], month[ok]))
-    out[ok] <- as.Date(sprintf("%04d-%02d-%02d", year[ok], month[ok], d))
+    out[ok] <- as.Date(sprintf("%04d-%02d-%02d", year[ok], month[ok], d),
+                       format = "%Y-%m-%d")
   }
   out
 }
@@ -476,39 +477,58 @@ cog_survey_year <- function(govid, date) {
 
 #' Fill each survey year's year end from the nearest year that has one.
 #'
-#' For one government's history. A value is usable when it is a valid MMDD
+#' Within each government (`group`). A value is usable when it is a valid MMDD
 #' after `.normalize_fiscal_year_end()`, so a month-only code counts (as
 #' `"inferred"`); `NA`, 0 and impossible dates do not. Where a year has no
-#' usable value, the nearest year with one is borrowed, the earlier year on a
-#' tie.
+#' usable value, the nearest year of the same government with one is
+#' borrowed, the earlier year on a tie. Vectorized: the nearest donor is the
+#' closest usable year before or after, found with running maxima and minima
+#' over the rows sorted by government and year.
 #'
-#' @param years Integer survey years, one per element of `fye`, distinct.
+#' @param years Integer survey years, one per element of `fye`, distinct
+#'   within a group.
 #' @param fye Integer year ends as `.fiscal_year_lookup()` returns them (`NA`
 #'   where the government-year's rows disagree).
+#' @param group Government id per element; the default treats all elements as
+#'   one government's history.
 #' @return Tibble in input order: `year`, `fiscal_year_end` (normalized MMDD,
 #'   `NA` where nothing is usable), `year_end_source` (`"reported"`,
 #'   `"inferred"`, `"borrowed"` or `"none"`) and `borrowed_from` (the survey
 #'   year borrowed from, `NA` otherwise).
 #' @noRd
-.borrow_year_end <- function(years, fye) {
+.borrow_year_end <- function(years, fye, group = rep("", length(years))) {
   years <- as.integer(years)
+  n <- length(years)
   norm <- .normalize_fiscal_year_end(fye)
   usable <- .valid_fiscal_year_end(norm$fye)
   out_fye <- ifelse(usable, norm$fye, NA_integer_)
   source <- ifelse(usable, ifelse(norm$inferred, "inferred", "reported"),
                    "none")
-  from <- rep(NA_integer_, length(years))
+  from <- rep(NA_integer_, n)
 
-  donors <- which(usable)
-  if (length(donors) > 0L) {
-    for (i in which(!usable)) {
-      dist <- abs(years[donors] - years[i])
-      cand <- donors[dist == min(dist)]
-      pick <- cand[which.min(years[cand])]  # the earlier year on a tie
-      out_fye[i] <- norm$fye[pick]
-      source[i] <- "borrowed"
-      from[i] <- years[pick]
-    }
+  if (any(usable) && any(!usable)) {
+    o <- order(group, years)
+    g <- group[o]
+    y <- years[o]
+    u <- usable[o]
+    pos <- seq_len(n)
+    prev <- cummax(ifelse(u, pos, 0L))
+    nxt <- rev(cummin(rev(ifelse(u, pos, n + 1L))))
+    prev_ok <- prev > 0L
+    prev_ok[prev_ok] <- g[prev[prev_ok]] == g[prev_ok]
+    next_ok <- nxt <= n
+    next_ok[next_ok] <- g[nxt[next_ok]] == g[next_ok]
+    dist_prev <- rep(Inf, n)
+    dist_prev[prev_ok] <- y[prev_ok] - y[prev[prev_ok]]
+    dist_next <- rep(Inf, n)
+    dist_next[next_ok] <- y[nxt[next_ok]] - y[next_ok]
+    pick <- ifelse(dist_prev <= dist_next, prev, nxt)  # the earlier on a tie
+    need <- !u & (prev_ok | next_ok)
+    target <- o[need]
+    donor <- o[pick[need]]
+    out_fye[target] <- norm$fye[donor]
+    source[target] <- "borrowed"
+    from[target] <- years[donor]
   }
   tibble::tibble(year = years, fiscal_year_end = as.integer(out_fye),
                  year_end_source = source, borrowed_from = from)
@@ -552,23 +572,18 @@ cog_survey_year <- function(govid, date) {
 #' government's year ends are then filled with `.borrow_year_end()` and
 #' applied to each survey year's own rule (government type, D.C.).
 #' @return Tibble with `canonical_govid`, `year`, `period_start`,
-#'   `period_end`, `year_end_source`, `borrowed_from` and `label`, one row per
-#'   government-year in the corpus.
+#'   `period_end`, `year_end_source`, `borrowed_from` and `label` (character),
+#'   one row per government-year in the corpus.
 #' @noRd
 .display_history <- function(con, govids) {
   fy <- .fiscal_year_lookup(con, govids, years = NULL)
   fy <- fy[order(fy$canonical_govid, fy$year), , drop = FALSE]
-  parts <- lapply(split(seq_len(nrow(fy)), fy$canonical_govid), function(ix) {
-    .borrow_year_end(fy$year[ix], fy$fiscal_year_end[ix])
-  })
-  b <- if (length(parts) > 0L) do.call(rbind, unname(parts)) else
-    .borrow_year_end(integer(0), integer(0))
-  # split() orders groups as sort(unique()) does, and fy is sorted the same
-  # way, so b lines up row for row with fy.
+  b <- .borrow_year_end(fy$year, fy$fiscal_year_end, fy$canonical_govid)
   per <- .survey_period(fy$year, b$fiscal_year_end, fy$gov_type,
                         fy$canonical_govid)
-  label <- ifelse(is.na(per$period_end), NA_character_,
-                  paste0("FY", format(per$period_end, "%Y")))
+  label <- rep(NA_character_, nrow(fy))
+  has_end <- !is.na(per$period_end)
+  label[has_end] <- paste0("FY", format(per$period_end[has_end], "%Y"))
   tibble::tibble(
     canonical_govid = fy$canonical_govid,
     year = fy$year,
@@ -584,21 +599,37 @@ cog_survey_year <- function(govid, date) {
 #'
 #' Paired, not a grid: one row per pair, in input order. A pair the corpus
 #' has no rows for gets `NA` periods and `year_end_source = "none"`.
+#'
+#' A pair with a usable year end of its own gets the same period from
+#' `.fiscal_periods_for()` as from the full history, so the history is read
+#' only for the governments of pairs that need to borrow. On a cohort of
+#' about 19,000 cities that is a few dozen governments, not all of them.
 #' @return Tibble with `period_start`, `period_end`, `year_end_source` and
 #'   `borrowed_from`.
 #' @noRd
 .display_periods <- function(con, govids, years) {
   years <- as.integer(years)
-  h <- .display_history(con, unique(govids))
-  idx <- match(paste(govids, years), paste(h$canonical_govid, h$year))
+  fp <- .fiscal_periods_for(con, govids, years)
+  out <- tibble::tibble(
+    period_start = fp$period_start,
+    period_end = fp$period_end,
+    year_end_source = ifelse(fp$fiscal_year_end_inferred %in% TRUE,
+                             "inferred", "reported"),
+    borrowed_from = rep(NA_integer_, length(years))
+  )
+  need <- is.na(fp$period_end)
+  if (!any(need)) return(out)
+
+  h <- .display_history(con, unique(govids[need]))
+  idx <- match(paste(govids[need], years[need]),
+               paste(h$canonical_govid, h$year))
   source <- h$year_end_source[idx]
   source[is.na(idx)] <- "none"
-  tibble::tibble(
-    period_start = h$period_start[idx],
-    period_end = h$period_end[idx],
-    year_end_source = source,
-    borrowed_from = h$borrowed_from[idx]
-  )
+  out$period_start[need] <- h$period_start[idx]
+  out$period_end[need] <- h$period_end[idx]
+  out$year_end_source[need] <- source
+  out$borrowed_from[need] <- h$borrowed_from[idx]
+  out
 }
 
 #' Name survey years by the fiscal year they cover

@@ -47,6 +47,19 @@ test_that(".borrow_year_end keeps input order when years arrive unsorted", {
   expect_equal(b$borrowed_from, c(1992L, NA, NA))
 })
 
+test_that(".borrow_year_end never borrows across governments", {
+  # Rows arrive unsorted. "b" has no usable year end, so it stays "none" even
+  # though "a" and "c" sit beside it in sort order; "c" borrows its own 2001.
+  b <- uscogdata:::.borrow_year_end(
+    years = c(2002L, 2000L, 2001L, 2000L, 2001L, 2003L),
+    fye   = c(NA, 630L, NA, NA, 930L, 0L),
+    group = c("c", "a", "b", "b", "c", "a"))
+  expect_equal(b$year_end_source,
+               c("borrowed", "reported", "none", "none", "reported", "borrowed"))
+  expect_equal(b$borrowed_from, c(2001L, NA, NA, NA, NA, 2000L))
+  expect_equal(b$fiscal_year_end, c(930L, 630L, NA, NA, 930L, 630L))
+})
+
 test_that(".months_text gives the months, collapsing one calendar year", {
   expect_equal(
     uscogdata:::.months_text(as.Date(c("2019-07-01", "2020-01-01", NA)),
@@ -90,6 +103,13 @@ test_that(".display_periods returns one row per pair, in input order", {
   expect_equal(d$year_end_source, rep("reported", 3))
 })
 
+test_that("cog_fiscal_label gives a character label for a government it does not find", {
+  l <- cog_fiscal_label("999999999999", 2020L)
+  expect_type(l$label, "character")
+  expect_type(l$months, "character")
+  expect_equal(l$year_end_source, "none")
+})
+
 test_that("cog_fiscal_label and cog_survey_years_for_label validate inputs", {
   expect_error(cog_fiscal_label(character(0), 2020L))
   expect_error(cog_fiscal_label(broward, NA_integer_), "years")
@@ -131,4 +151,14 @@ test_that("a disagreeing year borrows, and a year end change repeats a label", {
   expect_equal(l$months[4], "January–December 2011")
   expect_equal(cog_survey_years_for_label("x", 2010L), c(2010L, 2011L))
   expect_length(cog_survey_years_for_label("x", 2012L), 0L)
+})
+
+test_that(".display_periods borrows only for pairs with no usable year end", {
+  # 2011 is reported; 2012 disagrees (NA) and borrows 2011's year end.
+  local_mocked_bindings(.fiscal_year_lookup = mock_history(
+    "x", 2011:2012, c(2L, 2L), c(1231L, NA)))
+  d <- uscogdata:::.display_periods(NULL, c("x", "x", "y"), c(2012L, 2011L, 2011L))
+  expect_equal(d$year_end_source, c("borrowed", "reported", "none"))
+  expect_equal(d$borrowed_from, c(2011L, NA, NA))
+  expect_equal(d$period_end, as.Date(c("2011-12-31", "2010-12-31", NA)))
 })
