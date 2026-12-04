@@ -98,9 +98,12 @@ test_that("a row with no year end anywhere falls back to the survey year's annua
 test_that("real-dollar provenance names the index and counts on a zero-row result", {
   s <- cog_spending(broward, 2020, category = "Police", adjust_to_year = 2024)
   rd <- attr(s, "provenance")$transformations$real_dollars
-  expect_equal(rd$index, "CPIAUCSL averaged over each row's fiscal months")
+  expect_equal(rd$index, paste0("CPIAUCSL averaged over each row's fiscal months; ",
+                                "survey-year annual average where no year end is known"))
   expect_equal(rd$rows_borrowed_months, 0L)
   expect_identical(rd$missing_months, character(0))
+  expect_match(attr(s, "provenance")$transformations$inflation$index,
+               "survey-year annual average where no year end is known", fixed = TRUE)
 
   z <- cog_spending("999999999999", 2020, category = "Police", adjust_to_year = 2024)
   expect_equal(nrow(z), 0L)

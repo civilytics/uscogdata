@@ -982,7 +982,8 @@ cog_spending <- function(govid = NULL, years, category = NULL,
 #' @noRd
 .real_dollars_provenance <- function(source, fallback, missing) {
   list(
-    index = "CPIAUCSL averaged over each row's fiscal months",
+    index = paste0("CPIAUCSL averaged over each row's fiscal months; ",
+                   "survey-year annual average where no year end is known"),
     rows_borrowed_months = sum(source == "borrowed" & !fallback),
     rows_annual_fallback = sum(fallback),
     missing_months = as.character(missing)

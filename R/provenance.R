@@ -132,7 +132,11 @@
       inflation = list(
         applied = !is.null(adjust_to_year),
         base_year = if (is.null(adjust_to_year)) NA_integer_ else as.integer(adjust_to_year),
-        index = if (is.null(adjust_to_year)) NA_character_ else "CPI-U (BLS CPIAUCSL, averaged over each row's fiscal months; base year annual average; bundled)"
+        index = if (is.null(adjust_to_year)) NA_character_ else paste0(
+          "CPI-U (BLS CPIAUCSL, averaged over each row's fiscal months; ",
+          "survey-year annual average where no year end is known; ",
+          "base year annual average; bundled)"
+        )
       )
     ),
     series_break_refs = break_refs,
