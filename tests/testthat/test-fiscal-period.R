@@ -191,6 +191,10 @@ test_that("cog_fiscal_periods() returns the govid x years grid, NA where unknown
 
   # FY2018 is not in the fixture.
   expect_true(all(is.na(fp$period_end[fp$year == 2018])))
+  # calendar_year is NA exactly where period_end is, never 0.
+  expect_true(all(is.na(fp$calendar_year[fp$year == 2018])))
+  expect_identical(is.na(fp$calendar_year), is.na(fp$period_end))
+  expect_type(fp$calendar_year, "integer")
 })
 
 test_that("cog_fiscal_periods() matches the verb columns", {
