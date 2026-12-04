@@ -296,3 +296,31 @@ test_that("verbs carry calendar_year after period_end, and only on request", {
   z <- cog_spending(broward, 2020, category = "No such category", fiscal_period = TRUE)
   expect_identical(z$calendar_year, integer(0))
 })
+
+test_that("a month-only February is inferred on the exported functions", {
+  local_mocked_bindings(.fiscal_year_lookup = function(con, govids, years) {
+    tibble::tibble(canonical_govid = "x", year = 1975L, gov_type = 2L,
+                   fiscal_year_end = 2L)
+  })
+  p <- cog_fiscal_periods("x", 1975)
+  expect_true(p$fiscal_year_end_inferred)
+  expect_equal(p$fiscal_year_end, 229L)  # reported as 229 whatever the year
+  expect_equal(p$period_end, as.Date("1975-02-28"))
+  expect_equal(p$calendar_year, 1975L)
+})
+
+test_that("a verb counts month-only rows in its fiscal_period provenance", {
+  s <- cog_spending(broward, 2020, category = "Police", fiscal_period = TRUE)
+  expect_identical(attr(s, "provenance")$transformations$fiscal_period$rows_inferred, 0L)
+
+  # The same call with Broward's 2020 year end recorded as the month only.
+  local_mocked_bindings(.fiscal_year_lookup = function(con, govids, years) {
+    tibble::tibble(canonical_govid = broward, year = 2020L, gov_type = 1L,
+                   fiscal_year_end = 9L)
+  })
+  m <- cog_spending(broward, 2020, category = "Police", fiscal_period = TRUE)
+  expect_true(all(m$fiscal_year_end_inferred))
+  expect_equal(unique(m$period_end), as.Date("2019-09-30"))
+  expect_identical(attr(m, "provenance")$transformations$fiscal_period$rows_inferred,
+                   nrow(m))
+})
