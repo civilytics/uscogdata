@@ -46,7 +46,12 @@ resident} (reserves per person), which is \emph{not} comparable to
 \code{\link[=cog_spending]{cog_spending()}}'s per-capita figures -- those are a flow per person.}
 
 \item{adjust_to_year}{Deflate to this year's dollars (CPI-U), each row by
-the CPI of its own fiscal months, as in \code{\link[=cog_spending]{cog_spending()}}.}
+the CPI of its own fiscal months, as in \code{\link[=cog_spending]{cog_spending()}}. A balance is
+measured on the year's last day, but it is deflated by the year's average
+CPI, the same index as spending and revenue, so one government-year has
+one price level across every verb. For a June 30 year that reads the
+balance at prices about six months before the date it describes, which
+puts the real balance lower by about half a year's inflation.}
 
 \item{basis}{Accepted for uniformity with the money verbs, but currently a
 \strong{no-op}: \code{harmonization_map} carries no balance-code rows, so harmonized

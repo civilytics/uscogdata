@@ -40,7 +40,12 @@
 #'   resident** (reserves per person), which is *not* comparable to
 #'   [cog_spending()]'s per-capita figures -- those are a flow per person.
 #' @param adjust_to_year Deflate to this year's dollars (CPI-U), each row by
-#'   the CPI of its own fiscal months, as in [cog_spending()].
+#'   the CPI of its own fiscal months, as in [cog_spending()]. A balance is
+#'   measured on the year's last day, but it is deflated by the year's average
+#'   CPI, the same index as spending and revenue, so one government-year has
+#'   one price level across every verb. For a June 30 year that reads the
+#'   balance at prices about six months before the date it describes, which
+#'   puts the real balance lower by about half a year's inflation.
 #' @param basis Accepted for uniformity with the money verbs, but currently a
 #'   **no-op**: `harmonization_map` carries no balance-code rows, so harmonized
 #'   and raw space are identical for holdings. Reported in
