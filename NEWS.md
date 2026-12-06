@@ -1,5 +1,12 @@
 # uscogdata (development version)
 
+## Real dollars by fiscal months, faster
+
+Each fiscal period's average CPI is now worked out once per R process and remembered,
+instead of again on every call. Results are unchanged. A peer frame of 20 governments
+in Civilytics Chat spent 4.5 of its 7.2 seconds recomputing the same few hundred
+periods; with the cache the frame takes 1.9 to 2.7 seconds (cog_chat#55).
+
 ## Export in the NSS component standard
 
 `cog_nss_observations()` adds `exp_common_functions`, the sum of ten categories most

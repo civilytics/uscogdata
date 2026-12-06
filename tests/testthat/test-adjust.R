@@ -150,6 +150,57 @@ test_that("a fiscal year spanning October 2025 averages its other 11 months", {
   expect_equal(a$missing_month, "2025-10")
 })
 
+# A peer frame calls .cpi_period_average() dozens of times over the same few
+# hundred fiscal periods; each period's average is worked out once per
+# process (cog_chat#55). These pin that it is worked out once, and that a
+# remembered answer is the same answer.
+test_that("a period's average is worked out once, then remembered", {
+  uscogdata:::.cpi_period_cache_reset()
+  withr::defer(uscogdata:::.cpi_period_cache_reset())
+  n <- 0L
+  real <- uscogdata:::.period_months
+  local_mocked_bindings(.period_months = function(start, end) {
+    n <<- n + 1L
+    real(start, end)
+  })
+  s <- as.Date(c("2019-07-01", "2018-10-01", "2019-07-01"))
+  e <- as.Date(c("2020-06-30", "2019-09-30", "2020-06-30"))
+  first <- uscogdata:::.cpi_period_average(s, e)
+  expect_equal(n, 2L)
+  again <- uscogdata:::.cpi_period_average(s, e)
+  expect_equal(n, 2L)
+  expect_identical(again, first)
+})
+
+test_that("a remembered average matches the one worked out fresh", {
+  s <- as.Date(c("2019-07-01", "2018-10-01", NA, "2015-07-02", "2018-02-15"))
+  e <- as.Date(c("2020-06-30", "2019-09-30", NA, "2016-07-01", "2019-02-14"))
+  uscogdata:::.cpi_period_cache_reset()
+  fresh <- uscogdata:::.cpi_period_average(s, e)
+  remembered <- uscogdata:::.cpi_period_average(rev(s), rev(e))
+  expect_identical(remembered$cpi, rev(fresh$cpi))
+  expect_identical(remembered$missing_month, fresh$missing_month)
+  uscogdata:::.cpi_period_cache_reset()
+})
+
+test_that("a remembered period still names the October 2025 gap", {
+  uscogdata:::.cpi_period_cache_reset()
+  withr::defer(uscogdata:::.cpi_period_cache_reset())
+  s <- as.Date("2025-07-01"); e <- as.Date("2026-06-30")
+  invisible(uscogdata:::.cpi_period_average(s, e))
+  a <- uscogdata:::.cpi_period_average(s, e)
+  expect_equal(a$cpi, 327.6449, tolerance = 1e-5)
+  expect_equal(a$missing_month, "2025-10")
+})
+
+test_that("a period the table cannot cover stops every time, and is not remembered", {
+  uscogdata:::.cpi_period_cache_reset()
+  withr::defer(uscogdata:::.cpi_period_cache_reset())
+  s <- as.Date("2099-01-01"); e <- as.Date("2099-12-31")
+  expect_error(uscogdata:::.cpi_period_average(s, e), "Monthly CPI is unavailable")
+  expect_error(uscogdata:::.cpi_period_average(s, e), "Monthly CPI is unavailable")
+})
+
 test_that("borrowed months and the annual fallback are used and counted", {
   # x: survey year 2011 reports 1231 (January-December 2010); 2012's year end
   # is not reported and borrows 2011's (January-December 2011). y has no year
