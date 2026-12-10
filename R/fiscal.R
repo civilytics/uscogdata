@@ -69,12 +69,21 @@
   ok
 }
 
-#' Read a month-only year end (1 to 12) as the last day of that month.
+# A February 28 year end, and the last day of February as it is carried here.
+.FEBRUARY_28 <- 228L
+.FEBRUARY_END <- 229L
+
+#' Read a month-only year end (1 to 12) as the last day of that month, and a
+#' February 28 year end as the last day of February.
 #'
 #' The 1967-1976 Census files often record only the month. A value from 1 to 12
 #' becomes `month * 100 + days in the month` (February is 29, which
-#' `.make_date()` clamps to 28 in a common year) and is flagged inferred; every
-#' other value passes through unflagged.
+#' `.make_date()` clamps to 28 in a common year) and is flagged inferred.
+#'
+#' A government closes its books at a month end, so 228 means the end of
+#' February: it becomes 229 too, and each fiscal year then runs March 1 to the
+#' last day of February, leap year or not (#106). The day was reported, so the
+#' value is not flagged inferred. Every other value passes through unflagged.
 #' @return List with `fye` (integer MMDD) and `inferred` (logical, `NA` where
 #'   `fye` is `NA`).
 #' @noRd
@@ -84,6 +93,7 @@
   out <- fye
   out[month_only] <- fye[month_only] * 100L +
     .days_in_month(2000L, fye[month_only])
+  out[!is.na(out) & out == .FEBRUARY_28] <- .FEBRUARY_END
   list(fye = out, inferred = ifelse(is.na(fye), NA, month_only))
 }
 
@@ -291,6 +301,12 @@
 #' An inferred February is reported as `fiscal_year_end = 229` whatever the
 #' year; `period_end` carries the actual month end, February 28 in a common
 #' year.
+#'
+#' A year end the corpus records as `228` is read the same way, as the last day
+#' of February, because a government closes its books at a month end. It is
+#' reported as `229` and is not flagged inferred, and its fiscal year runs
+#' March 1 to the end of February in every year. Harris County, Texas, records
+#' `228` in every survey year. The corpus keeps the value Census published.
 #'
 #' @section Survey year, fiscal year and calendar year:
 #' Three years name the same figure. The survey year is the corpus's `year`, and

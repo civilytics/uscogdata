@@ -54,7 +54,38 @@ test_that("February year ends respect leap years", {
   expect_equal(p$period_end,
                as.Date(c("2017-02-28", "2017-02-28", "2016-02-29")))
   expect_equal(p$period_start,
-               as.Date(c("2016-02-29", "2016-03-01", "2015-03-01")))
+               as.Date(c("2016-03-01", "2016-03-01", "2015-03-01")))
+})
+
+test_that("a February 28 year end is read as the end of February (#106)", {
+  # Harris County, TX reports 228 in every survey year. Its books close at the
+  # month end, so each fiscal year runs March 1 to the last day of February.
+  p <- uscogdata:::.survey_period(
+    year = 2020:2022, fiscal_year_end = rep(228L, 3),
+    gov_type = rep(1L, 3), canonical_govid = rep("481201175891", 3))
+  expect_equal(p$period_start,
+               as.Date(c("2019-03-01", "2020-03-01", "2021-03-01")))
+  expect_equal(p$period_end,
+               as.Date(c("2020-02-29", "2021-02-28", "2022-02-28")))
+  # The day is reported, so the value is not flagged as inferred.
+  n <- uscogdata:::.normalize_fiscal_year_end(c(228L, 229L, 227L, 2L))
+  expect_equal(n$fye, c(229L, 229L, 227L, 229L))
+  expect_equal(n$inferred, c(FALSE, FALSE, FALSE, TRUE))
+})
+
+test_that("a February 28 year end is labeled March to February in a leap year (#106)", {
+  local_mocked_bindings(.fiscal_year_lookup = function(con, govids, years) {
+    tibble::tibble(canonical_govid = "x", year = 2020:2022, gov_type = 1L,
+                   fiscal_year_end = 228L)
+  })
+  p <- cog_fiscal_periods("x", 2021)
+  expect_equal(p$fiscal_year_end, 229L)
+  expect_false(p$fiscal_year_end_inferred)
+  expect_equal(c(p$period_start, p$period_end),
+               as.Date(c("2020-03-01", "2021-02-28")))
+  l <- cog_fiscal_label("x", 2021)
+  expect_equal(l$months, "March 2020\u2013February 2021")
+  expect_equal(l$year_end_source, "reported")
 })
 
 test_that("missing, zero and impossible fiscal_year_end values give NA periods", {

@@ -72,9 +72,12 @@
 #' first, only while the period has fewer months than its length in days
 #' calls for (365 days is 12 months), so every fiscal year averages 12.
 #' February 15, 2018 to February 14, 2019 covers March 2018 through February
-#' 2019. Where February changes length between a period's two years, one
-#' February can be counted in two neighbouring fiscal years. That is
-#' deliberate: every period must hold 12 months.
+#' 2019. Where February changes length between a period's two years, the tie
+#' breaks on one side only, so a February can be counted in two neighbouring
+#' fiscal years or in neither. With a year end of 214, February 2019 is in the
+#' fiscal years ending in 2019 and in 2020, and February 2021 is in neither the
+#' one ending in 2021 nor the one ending in 2022. That is deliberate: every
+#' period must hold 12 months.
 #'
 #' @param start,end Scalar Dates, inclusive.
 #' @return Date vector of first-of-month dates.
