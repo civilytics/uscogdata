@@ -44,6 +44,35 @@
 #'   Survey of Public Pensions, so a `"total"` series steps down at the
 #'   FY2016/FY2017 seam for reasons that are about collection scope rather
 #'   than revenue (series breaks `SB197`-`SB202`).
+#' @section Aid from other governments:
+#' The categories `"IG Federal"`, `"IG State"` and `"IG Local"` leave out the
+#' codes `B89`, `C89` and `D89` on purpose. The corpus flags those three codes
+#' as aggregates in every year, and a category sums only rows that are not
+#' flagged. Two things follow.
+#'
+#' * **From survey year 2022 the categories are empty for every county, city
+#'   and township.** Census stopped publishing aid by function for local
+#'   governments that year, so all of a local government's federal, state and
+#'   local aid is filed under `B89`, `C89` and `D89`. In survey year 2022 that
+#'   is $95.7 billion of federal aid, $233.9 billion of state aid and $28.7
+#'   billion of local aid. Denver's `"IG Federal"` has no rows for 2022 to
+#'   2024, though Denver reported $518.0 million of federal aid in 2022.
+#' * **Before 2022 the categories leave out "other" aid.** `B89` was then the
+#'   federal aid not assigned to a function: $9.1 billion of the $35.9 billion
+#'   local governments reported in survey year 2019. Denver's `"IG Federal"`
+#'   is $339.2 million in survey year 2021, and $345.9 million with `B89`.
+#'
+#' For a total that is continuous across 2022, call `cog_revenue()` with
+#' `recipe = "ig_federal_total_wide"`, `"ig_state_total_wide"` or
+#' `"ig_local_total_wide"` in place of a category. Each recipe is complete on
+#' its own; do not add a category's rows to it. When a category comes back
+#' empty for a year the recipe covers, the result's provenance names the
+#' recipe (see [cog_explain()]). State governments keep their federal aid
+#' functions after 2022; only the detail in `B91` to `B94` folds into `B89`,
+#' and the same recipes apply.
+#' Figures are for state, county, municipal and township governments, measured
+#' on the public corpus on 2026-12-10.
+#'
 #' @return Tibble with columns `year`, `canonical_govid`, `gov_name`,
 #'   `revenue_subtype`, `category`, `amt_nominal`, optional `amt_real`,
 #'   optional `amt_per_capita_nominal`, optional `amt_per_capita_real`,
