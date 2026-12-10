@@ -3,10 +3,10 @@
 ## A February 28 year end is the end of February
 
 A `fiscal_year_end` of `228` is now read as the last day of February and reported as
-`229`, as a month-only February already was. Before, a leap year's fiscal year started
-on February 29 and the year before it ended on February 28, so one government's years
-overlapped by a day or left one out, and a label could read "February 2016–February
-2017". Harris County, Texas, now reads March to February in every year. Results change
+`229`, as a month-only February already was. Before, the fiscal year that followed a
+leap-year February started on February 29, so the leap day fell in the wrong fiscal year
+and a label could read "February 2016–February 2017". The years themselves never
+overlapped. Harris County, Texas, now reads March to February in every year. Results change
 only for governments whose year end is `228`; code that filters on `fiscal_year_end ==
 228` should filter on `229` (#106).
 

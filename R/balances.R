@@ -61,9 +61,10 @@
 #'   Ignored if `limit` is `NULL`; defaults to `0L` when `limit` is set.
 #' @param fiscal_period If `TRUE`, add `fiscal_year_end`,
 #'   `fiscal_year_end_inferred`, `period_start`, `period_end` and
-#'   `calendar_year` to every row, as [cog_spending()] does. An inferred
-#'   February is reported as `229` whatever the year; `period_end` carries the
-#'   actual month end. Holdings are a stock measured at the end of the
+#'   `calendar_year` to every row, as [cog_spending()] does. A February year
+#'   end, inferred or recorded as `228`, is reported as `229` whatever the
+#'   year; `period_end` carries the actual month end. Holdings are a stock
+#'   measured at the end of the
 #'   fiscal year, so `period_end` is the date the balance describes and
 #'   `period_start` is the start of that fiscal year.
 #'   Defaults to `FALSE`, which leaves the result unchanged.

@@ -96,9 +96,10 @@ Ignored if \code{limit} is \code{NULL}; defaults to \code{0L} when \code{limit} 
 
 \item{fiscal_period}{If \code{TRUE}, add \code{fiscal_year_end},
 \code{fiscal_year_end_inferred}, \code{period_start}, \code{period_end} and
-\code{calendar_year} to every row, as \code{\link[=cog_spending]{cog_spending()}} does. An inferred
-February is reported as \code{229} whatever the year; \code{period_end} carries the
-actual month end. Holdings are a stock measured at the end of the
+\code{calendar_year} to every row, as \code{\link[=cog_spending]{cog_spending()}} does. A February year
+end, inferred or recorded as \code{228}, is reported as \code{229} whatever the
+year; \code{period_end} carries the actual month end. Holdings are a stock
+measured at the end of the
 fiscal year, so \code{period_end} is the date the balance describes and
 \code{period_start} is the start of that fiscal year.
 Defaults to \code{FALSE}, which leaves the result unchanged.}
