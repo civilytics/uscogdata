@@ -193,3 +193,35 @@ Mirror of \code{\link[=cog_spending]{cog_spending()}} for revenue categories. On
 in \strong{full U.S. dollars} (raw Census values are in $1,000s; this verb
 multiplies by 1000 and records the conversion in \code{provenance}).
 }
+\section{Aid from other governments}{
+
+The categories \code{"IG Federal"}, \code{"IG State"} and \code{"IG Local"} leave out the
+codes \code{B89}, \code{C89} and \code{D89} on purpose. The corpus flags those three codes
+as aggregates in every year, and a category sums only rows that are not
+flagged. Two things follow.
+\itemize{
+\item \strong{From survey year 2022 the categories are empty for every county, city
+and township.} Census stopped publishing aid by function for local
+governments that year, so all of a local government's federal, state and
+local aid is filed under \code{B89}, \code{C89} and \code{D89}. In survey year 2022 that
+is $95.7 billion of federal aid, $233.9 billion of state aid and $28.7
+billion of local aid. Denver's \code{"IG Federal"} has no rows for 2022 to
+2024, though Denver reported $518.0 million of federal aid in 2022.
+\item \strong{Before 2022 the categories leave out "other" aid.} \code{B89} was then the
+federal aid not assigned to a function: $9.1 billion of the $35.9 billion
+local governments reported in survey year 2019. Denver's \code{"IG Federal"}
+is $339.2 million in survey year 2021, and $345.9 million with \code{B89}.
+}
+
+For a total that is continuous across 2022, call \code{cog_revenue()} with
+\code{recipe = "ig_federal_total_wide"}, \code{"ig_state_total_wide"} or
+\code{"ig_local_total_wide"} in place of a category. Each recipe is complete on
+its own; do not add a category's rows to it. When a category comes back
+empty for a year the recipe covers, the result's provenance names the
+recipe (see \code{\link[=cog_explain]{cog_explain()}}). State governments keep their federal aid
+functions after 2022; only the detail in \code{B91} to \code{B94} folds into \code{B89},
+and the same recipes apply.
+Figures are for state, county, municipal and township governments, measured
+on the public corpus on 2026-12-10.
+}
+
