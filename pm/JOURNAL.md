@@ -13,6 +13,12 @@ file carries the reasoning and the pointers.
 
 ---
 
+## 2026-12-10 · api · a February 28 year end is the end of February; the aid categories' gap documented
+
+**Why:** A year end of 228 made the fiscal year after a leap-year February start on February 29, so Harris County read "February 2016–February 2017". And "IG Federal", "IG State", and "IG Local" are empty for every county, city, and township from survey year 2022, because Census folds their aid into B89, C89, and D89, which the pipeline rules out of the categories. The help now says so and points to the total recipes.
+**Obligates:** Civilytics/cog_chat#298 (move the pin so the live app gets the labels)
+**Refs:** #106, #107, d24f18b, f6b4c6b, 43db8fc, df98bb2, PRs #109 and #110; roborev 15843, 15845, 15846, 15895 closed
+
 ## 2026-12-04 · api · calendar-time functions in use; two data gaps found from cog_chat
 
 **Why:** PR #104's fiscal labels, calendar_year and fiscal-month real dollars are what cog_chat#264 built on. Using them on Denver and Harris County turned up a leap-day period start and an "IG Federal" category with nothing in it.

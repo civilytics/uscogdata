@@ -7,7 +7,7 @@
 
 ## Where this stands
 
-uscogdata's calendar-time functions (fiscal-year labels, calendar_year, and real dollars by each year's own months) are merged and in use by Civilytics Chat. Using them turned up two data questions to settle: a February 28 year end that starts the next period on February 29 (#106), and an "IG Federal" category that is empty for Denver in survey years 2022–2023 because Census codes all of that aid as B89 (#107).
+The two data questions Civilytics Chat turned up are settled. A February 28 year end is now read as the end of February, so Harris County's fiscal years run March to February (#106). The "IG Federal", "IG State", and "IG Local" categories are documented as leaving out the totals Census reports for local governments from survey year 2022, which leaves them empty for every county, city, and township from then on; the help points to the three total recipes that give the full figure (#107). Civilytics Chat still pins the older version, so the live app shows the old February labels until its pin moves (Civilytics/cog_chat#298).
 
 ## Ready to work on next
 
@@ -19,15 +19,15 @@ uscogdata's calendar-time functions (fiscal-year labels, calendar_year, and real
 - **#2** Extend population data to be households as an alternate spending denominator · `ws/corpus` — nothing is blocking it
 - **#77** Expose fiscal-year timing: what months each survey year covers, per government · `ws/api` — nothing is blocking it
 - **#86** Serve lineage events, and add reorganized_as for a town that became a city · `ws/corpus` — nothing is blocking it
-- …and 10 more with nothing blocking them
+- …and 8 more with nothing blocking them
 
 ## Workstreams
 
 | Stream | Commits since | Open | Debt | Owes docs |
 |---|---|---|---|---|
-| Query verbs and results | 8 | 7 | 1 | **yes** |
-| Corpus, mirror, provenance | 3 | 6 | 0 | no |
-| Vignettes and guides | 5 | 1 | 1 | no |
+| Query verbs and results | 5 | 7 | 1 | **yes** |
+| Corpus, mirror, provenance | 0 | 6 | 0 | no |
+| Vignettes and guides | 3 | 1 | 1 | no |
 
 ## CI
 
@@ -39,9 +39,9 @@ uscogdata's calendar-time functions (fiscal-year labels, calendar_year, and real
 
 _Nothing blocks anything else, so there is no graph to draw._
 
-- Marker: `60fd051d` (2026-12-03)
-- Commits since: 17
-- Open issues: 18
+- Marker: `1873e180` (2026-12-04)
+- Commits since: 5
+- Open issues: 16
 
 </details>
 
