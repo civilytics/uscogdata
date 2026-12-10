@@ -225,9 +225,9 @@
 #'   different governments; see "The survey-year rule" in
 #'   [cog_fiscal_periods()]. The columns come from each government-year's own
 #'   `fiscal_year_end`, so a change of fiscal year is respected, and are `NA`
-#'   where the corpus has no value. An inferred February is reported as `229`
-#'   whatever the year; `period_end` carries the actual month end, February 28
-#'   in a common year. The result also gains
+#'   where the corpus has no value. A February year end, inferred or recorded
+#'   as `228`, is reported as `229` whatever the year; `period_end` carries the
+#'   actual month end, February 28 in a common year. The result also gains
 #'   `provenance$transformations$fiscal_period`. Defaults to `FALSE`, which
 #'   returns exactly the columns and provenance this verb returned before the
 #'   argument existed.

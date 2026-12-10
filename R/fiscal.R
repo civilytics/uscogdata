@@ -224,7 +224,8 @@
     applied = TRUE,
     source = paste(
       "long.fiscal_year_end (MMDD), per government-year; a month-only value",
-      "(1 to 12) is read as the last day of that month"
+      "(1 to 12) is read as the last day of that month, and a February 28",
+      "year end as the last day of February"
     ),
     rule = paste(
       "Survey year Y covers the fiscal year that ended between July 1 of Y-1",
@@ -323,7 +324,7 @@
 #' | `fiscal_year_end` | Survey year 2017 covers | Labeled |
 #' |---|---|---|
 #' | 630 | July 2016 to June 2017 | FY2017 |
-#' | 228 | March 2016 to February 2017 | FY2017 |
+#' | 228 in the corpus, reported as 229 | March 2016 to February 2017 | FY2017 |
 #' | 930 | October 2015 to September 2016 | FY2016 |
 #' | 1231 | January to December 2016 | FY2016 |
 #'
@@ -350,9 +351,10 @@
 #'   (integer MMDD), `fiscal_year_end_inferred` (`TRUE` where the corpus
 #'   recorded only a month, 1 to 12, read here as that month's last day),
 #'   `period_start` and `period_end` (Dates, inclusive), and `calendar_year`
-#'   (integer, the calendar year `period_end` falls in). An inferred February
-#'   is reported as `229` whatever the year; `period_end` carries the actual
-#'   month end.
+#'   (integer, the calendar year `period_end` falls in). A February year end,
+#'   inferred or recorded as `228`, is reported as `229` whatever the year;
+#'   `period_end` carries the actual month end. Only the inferred one is
+#'   flagged.
 #' @seealso [cog_survey_year()] for the reverse mapping; the `fiscal_period`
 #'   argument of [cog_spending()], [cog_revenue()] and [cog_balances()] to get
 #'   the same columns on every row.
@@ -416,9 +418,9 @@ cog_fiscal_periods <- function(govid, years) {
 #' @return Tibble with one row per (`govid`, `date`) pair, in input order:
 #'   `canonical_govid`, `date`, `year` (the survey year, `NA` when it cannot
 #'   be determined), `fiscal_year_end`, `fiscal_year_end_inferred`,
-#'   `period_start`, `period_end` and `calendar_year`. An inferred February is
-#'   reported as `229` whatever the year; `period_end` carries the actual month
-#'   end.
+#'   `period_start`, `period_end` and `calendar_year`. A February year end,
+#'   inferred or recorded as `228`, is reported as `229` whatever the year;
+#'   `period_end` carries the actual month end.
 #' @seealso [cog_fiscal_periods()]
 #' @examples
 #' \dontrun{
