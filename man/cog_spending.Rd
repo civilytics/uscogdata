@@ -192,9 +192,9 @@ in. \code{year} is the Census survey year, which covers different months for
 different governments; see "The survey-year rule" in
 \code{\link[=cog_fiscal_periods]{cog_fiscal_periods()}}. The columns come from each government-year's own
 \code{fiscal_year_end}, so a change of fiscal year is respected, and are \code{NA}
-where the corpus has no value. An inferred February is reported as \code{229}
-whatever the year; \code{period_end} carries the actual month end, February 28
-in a common year. The result also gains
+where the corpus has no value. A February year end, inferred or recorded
+as \code{228}, is reported as \code{229} whatever the year; \code{period_end} carries the
+actual month end, February 28 in a common year. The result also gains
 \code{provenance$transformations$fiscal_period}. Defaults to \code{FALSE}, which
 returns exactly the columns and provenance this verb returned before the
 argument existed.}

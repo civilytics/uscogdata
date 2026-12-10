@@ -17,9 +17,9 @@ and \code{date} must have the same length, or one of them must have length 1.}
 Tibble with one row per (\code{govid}, \code{date}) pair, in input order:
 \code{canonical_govid}, \code{date}, \code{year} (the survey year, \code{NA} when it cannot
 be determined), \code{fiscal_year_end}, \code{fiscal_year_end_inferred},
-\code{period_start}, \code{period_end} and \code{calendar_year}. An inferred February is
-reported as \code{229} whatever the year; \code{period_end} carries the actual month
-end.
+\code{period_start}, \code{period_end} and \code{calendar_year}. A February year end,
+inferred or recorded as \code{228}, is reported as \code{229} whatever the year;
+\code{period_end} carries the actual month end.
 }
 \description{
 Maps a date to the survey year whose fiscal period, for that government,
@@ -87,6 +87,12 @@ corpus on 2026-12-03 with \code{data-raw/measure_fiscal_year_end.R}.
 An inferred February is reported as \code{fiscal_year_end = 229} whatever the
 year; \code{period_end} carries the actual month end, February 28 in a common
 year.
+
+A year end the corpus records as \code{228} is read the same way, as the last day
+of February, because a government closes its books at a month end. It is
+reported as \code{229} and is not flagged inferred, and its fiscal year runs
+March 1 to the end of February in every year. Harris County, Texas, records
+\code{228} in every survey year. The corpus keeps the value Census published.
 }
 
 \examples{

@@ -136,6 +136,14 @@ test_that("a mid-month year end that splits a month in half still averages 12 mo
                c("2015-02", "2016-01"))
   expect_equal(format(range(pm(as.Date("2016-02-15"), as.Date("2017-02-14"))), "%Y-%m"),
                c("2016-02", "2017-01"))
+  # So February 2019 is counted twice: above, and in the year ending in 2020.
+  expect_equal(format(range(pm(as.Date("2019-02-15"), as.Date("2020-02-14"))), "%Y-%m"),
+               c("2019-02", "2020-01"))
+  # And February 2021 is counted in neither of the two years it falls in.
+  expect_equal(format(range(pm(as.Date("2020-02-15"), as.Date("2021-02-14"))), "%Y-%m"),
+               c("2020-02", "2021-01"))
+  expect_equal(format(range(pm(as.Date("2021-02-15"), as.Date("2022-02-14"))), "%Y-%m"),
+               c("2021-03", "2022-02"))
   for (end in c("2019-04-15", "2019-06-15", "2019-09-15", "2019-11-15")) {
     e <- as.Date(end)
     s <- seq(e, by = "-1 year", length.out = 2L)[2L] + 1L

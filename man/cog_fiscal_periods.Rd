@@ -18,9 +18,10 @@ order \code{govid} x \code{years}: \code{canonical_govid}, \code{year}, \code{fi
 (integer MMDD), \code{fiscal_year_end_inferred} (\code{TRUE} where the corpus
 recorded only a month, 1 to 12, read here as that month's last day),
 \code{period_start} and \code{period_end} (Dates, inclusive), and \code{calendar_year}
-(integer, the calendar year \code{period_end} falls in). An inferred February
-is reported as \code{229} whatever the year; \code{period_end} carries the actual
-month end.
+(integer, the calendar year \code{period_end} falls in). A February year end,
+inferred or recorded as \code{228}, is reported as \code{229} whatever the year;
+\code{period_end} carries the actual month end. Only the inferred one is
+flagged.
 }
 \description{
 Returns the calendar months each survey year covers for each government.
@@ -78,6 +79,12 @@ corpus on 2026-12-03 with \code{data-raw/measure_fiscal_year_end.R}.
 An inferred February is reported as \code{fiscal_year_end = 229} whatever the
 year; \code{period_end} carries the actual month end, February 28 in a common
 year.
+
+A year end the corpus records as \code{228} is read the same way, as the last day
+of February, because a government closes its books at a month end. It is
+reported as \code{229} and is not flagged inferred, and its fiscal year runs
+March 1 to the end of February in every year. Harris County, Texas, records
+\code{228} in every survey year. The corpus keeps the value Census published.
 }
 
 \section{Survey year, fiscal year and calendar year}{
@@ -94,7 +101,7 @@ ending June 2020.
 For survey year 2017 and a county, city or township:\tabular{lll}{
    \code{fiscal_year_end} \tab Survey year 2017 covers \tab Labeled \cr
    630 \tab July 2016 to June 2017 \tab FY2017 \cr
-   228 \tab March 2016 to February 2017 \tab FY2017 \cr
+   228 in the corpus, reported as 229 \tab March 2016 to February 2017 \tab FY2017 \cr
    930 \tab October 2015 to September 2016 \tab FY2016 \cr
    1231 \tab January to December 2016 \tab FY2016 \cr
 }
