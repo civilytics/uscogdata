@@ -32,8 +32,10 @@ structure. Files already present with a matching SHA-256 hash are
 skipped unless \code{overwrite = TRUE}. Every file listed in the manifest is
 checked against its SHA-256 before it is moved into place: a truncated or
 altered file stops the mirror with an error of class
-\code{uscogdata_mirror_failed} that names it. (A manifest entry with no SHA-256
-is copied unchecked; the published corpus has none.) When a refresh to a
+\code{uscogdata_mirror_failed} that names it. The published corpus records a
+SHA-256 for every data file; a file listed without one is copied unchecked.
+The reference docs are not in the manifest, so they are not checked, and one
+that cannot be copied gives a warning that names it. When a refresh to a
 newer corpus stops partway, the mirror has no \code{manifest.json} and cannot be
 opened until \code{cog_mirror()} finishes. The resulting directory can be
 pointed at via \code{options(uscogdata.url = paste0(dest, "/"))} for offline

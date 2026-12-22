@@ -246,14 +246,14 @@ cog_explain <- function(result, format = c("print", "list")) {
       cli::cli_text(
         "Requested years extend beyond what these families actually cover:"
       )
-      cli::cli_ul(vapply(.cli_literal(bc$truncated), function(s) {
+      cli::cli_ul(.cli_literal(vapply(bc$truncated, function(s) {
         w <- bc$coverage_window[[s]]
         if (length(w) == 2L) {
           sprintf("%s: covered %s-%s in this corpus", s, w[1], w[2])
         } else {
           s
         }
-      }, character(1)))
+      }, character(1))))
     }
   }
 

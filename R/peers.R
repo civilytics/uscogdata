@@ -311,6 +311,7 @@ cog_peer_compare <- function(target_govid, peers, category, years,
 
   r <- cog_spending(all_govids, years, category, per_capita, adjust_to_year,
                     expenditure_concept = expenditure_concept)
+  n_queried <- nrow(r)
   r$role <- ifelse(r$canonical_govid == target_govid, "target", "peer")
 
   # The target is exempt from balancing: it is the subject of the comparison,
@@ -332,8 +333,10 @@ cog_peer_compare <- function(target_govid, peers, category, years,
 
   prov <- attr(r, "provenance") %||% list()
   # Over the governments' own rows, not the quantile rows added below them.
-  prov$carry_forward <- .carry_forward_provenance(
-    .carry_forward_for(r, .ensure_session()))
+  if (nrow(r) != n_queried) {
+    prov$carry_forward <- .carry_forward_provenance(
+      .carry_forward_for(r, .ensure_session()))
+  }
   prov$verb        <- "cog_peer_compare"
   prov$call        <- paste(deparse(call), collapse = " ")
   prov$peer_count  <- length(peer_govids)

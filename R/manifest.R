@@ -61,6 +61,13 @@
   ), class = "uscogdata_invalid_manifest")
 }
 
+#' Where a corpus's manifest is cached: one file per URL, so switching corpora
+#' never answers with the other one's manifest.
+#' @noRd
+.manifest_cache_path <- function(url, cache_dir) {
+  file.path(cache_dir, sprintf("manifest-%s.json", .cache_key(url)))
+}
+
 #' Fetch manifest.json from URL (or read from a local fixture path),
 #' cache locally, validate TTL.
 #' @noRd
@@ -81,7 +88,7 @@
     return(parsed)
   }
 
-  cache_path <- file.path(cache_dir, "manifest.json")
+  cache_path <- .manifest_cache_path(url, cache_dir)
   ttl <- as.integer(.cfg("manifest_ttl_secs"))
 
   cache_fresh <- file.exists(cache_path) &&

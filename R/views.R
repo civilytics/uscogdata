@@ -147,7 +147,8 @@
   sql <- gsub("{long_files}", .long_files_sql(url, manifest), sql, fixed = TRUE)
   # {url} appears only in the metadata-table views, so `meta_url` can point
   # them at the local cache (#64) while {long_files} stays on the corpus.
-  gsub("{url}", meta_url, sql, fixed = TRUE)
+  # It lands inside a quoted SQL string, so an apostrophe in the path is doubled.
+  gsub("{url}", gsub("'", "''", meta_url, fixed = TRUE), sql, fixed = TRUE)
 }
 
 #' Register DuckDB views from inst/sql/ SQL files
