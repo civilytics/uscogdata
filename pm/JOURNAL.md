@@ -13,6 +13,12 @@ file carries the reasoning and the pointers.
 
 ---
 
+## 2026-12-22 · api, corpus · carried-forward amounts marked; nine issues closed; code in a govid no longer runs
+
+**Why:** About a fifth of survey year 2023 and 2024 rows are an earlier year's figure standing in for a missing filing, and no result said so. Review also found that R code in an unknown govid ran when the message printed. A missing row's meaning from 2012 on turned out to be our inference, not Census's, so #85 waits for a fuller analysis.
+**Obligates:** Civilytics/cog_chat#298 (move the pin), #85 (missing-row analysis), #114 (a mirror's manifest does not match the published checksum)
+**Refs:** #74, #77, #83, #84, #89, #90, #91, #102, #111, PRs #112 (63e0c39) and #113 (7f84bae), fc28e9b
+
 ## 2026-12-10 · api · a February 28 year end is the end of February; the aid categories' gap documented
 
 **Why:** A year end of 228 made the fiscal year after a leap-year February start on February 29, so Harris County read "February 2016–February 2017". And "IG Federal", "IG State", and "IG Local" are empty for every county, city, and township from survey year 2022, because Census folds their aid into B89, C89, and D89, which the pipeline rules out of the categories. The help now says so and points to the total recipes.

@@ -7,27 +7,30 @@
 
 ## Where this stands
 
-The two data questions Civilytics Chat turned up are settled. A February 28 year end is now read as the end of February, so Harris County's fiscal years run March to February (#106). The "IG Federal", "IG State", and "IG Local" categories are documented as leaving out the totals Census reports for local governments from survey year 2022, which leaves them empty for every county, city, and township from then on; the help points to the three total recipes that give the full figure (#107). Civilytics Chat still pins the older version, so the live app shows the old February labels until its pin moves (Civilytics/cog_chat#298).
+Results now say when an amount is an earlier year's figure that Census carried forward, which is about a fifth of survey year 2023 and 2024 rows. A security problem is fixed: R code placed in a government ID could run. Mirrored files are checked before they are kept, and each corpus build has its own cache. None of this is in a tagged release yet, and Civilytics Chat won't show it until its pin moves (Civilytics/cog_chat#298). How to total a territory when a government has no row is set aside until the evidence is stronger (#85).
 
 ## Ready to work on next
 
-- **#83** cog_mirror() records a file as downloaded without checking its sha256 · `ws/corpus` — nothing is blocking it; something is currently wrong
-- **#89** Rollup scope notes misdescribe towns and complete county territories · `ws/api` — nothing is blocking it; something is currently wrong
-- **#91** cog_mirror() should hash a file it has just copied or downloaded · `ws/corpus` — nothing is blocking it; something is currently wrong
-- **#102** Check the common-function category names where the sum is formed · `ws/api` — nothing is blocking it; something is currently wrong
-- **#84** Low findings from the Nov 4 reviews: version-pinned messages, unstated vintages, cog_suggestions() edges · `ws/api` — nothing is blocking it; owed work from an earlier change
 - **#2** Extend population data to be households as an alternate spending denominator · `ws/corpus` — nothing is blocking it
-- **#77** Expose fiscal-year timing: what months each survey year covers, per government · `ws/api` — nothing is blocking it
 - **#86** Serve lineage events, and add reorganized_as for a town that became a city · `ws/corpus` — nothing is blocking it
-- …and 8 more with nothing blocking them
+- **#87** Record which level of government is the main provider of a category, by state and years · `ws/corpus` — nothing is blocking it
+- **#52** Release 11/11: design the data-correction intake (deferred; gates the API announcement) · `ws/corpus` — waiting on a person, not on other work
+
+## Later, deliberately
+
+- **#114** cog_mirror() writes a manifest.json that does not match the published file's SHA-256 · `ws/corpus` — set aside on purpose
+- **#105** Correct Census fiscal year ends that a government's own reports contradict · `ws/corpus` — set aside on purpose
+- **#103** Consider calendar-year totals estimated by splitting fiscal years by month · `ws/api` — set aside on purpose
+- **#88** Estimate spending between census years (parked) · `ws/api` — set aside on purpose
+- **#85** Decide what a government's missing row contributes to a cohort sum · `ws/api` — set aside on purpose
 
 ## Workstreams
 
 | Stream | Commits since | Open | Debt | Owes docs |
 |---|---|---|---|---|
-| Query verbs and results | 5 | 7 | 1 | **yes** |
-| Corpus, mirror, provenance | 0 | 6 | 0 | no |
-| Vignettes and guides | 3 | 1 | 1 | no |
+| Query verbs and results | 6 | 3 | 0 | no |
+| Corpus, mirror, provenance | 6 | 6 | 0 | no |
+| Vignettes and guides | 4 | 0 | 0 | no |
 
 ## CI
 
@@ -39,9 +42,9 @@ The two data questions Civilytics Chat turned up are settled. A February 28 year
 
 _Nothing blocks anything else, so there is no graph to draw._
 
-- Marker: `1873e180` (2026-12-04)
-- Commits since: 5
-- Open issues: 16
+- Marker: `406088cd` (2026-12-10)
+- Commits since: 10
+- Open issues: 9
 
 </details>
 
