@@ -1,5 +1,51 @@
 # uscogdata (development version)
 
+## Amounts Census carried forward from an earlier year are marked
+
+Census fills a missing filing with an earlier year's figure. In survey years 2023 and 2024
+about a fifth of the corpus's rows are such estimates, and nothing in a result said so.
+`cog_spending()` and `cog_revenue()` now say it in `notes` on each affected row, and the
+notes reach `cog_geographic_rollup()` and `cog_peer_compare()`. `provenance$carry_forward`
+counts the rows, and `cog_explain()` prints the count. With `carry_forward = TRUE`,
+`cog_spending()`, `cog_revenue()` and `cog_balances()` add `carried_forward` and
+`share_earlier_years` to every row. Both are `NA`, meaning unknown, for every other survey
+year and on a corpus published before 2026-12-14. No amount changes (#111).
+
+`cog_fiscal_label()` gains `neighbors_agree`, which says whether a year end borrowed for
+survey year 1993 is the same in 1992 and 1994. `year_end_source` is still `"borrowed"` for
+those rows, and the period columns still never borrow (#111).
+
+## Unknown ids are reported by every lookup
+
+`cog_fiscal_periods()`, `cog_survey_year()`, `cog_fiscal_label()`,
+`cog_survey_years_for_label()` and `cog_suggestions()` now print the message the spending
+and revenue verbs print for a `govid` the corpus does not have. Before, a typo returned
+`NA`s or an empty list that read as missing data. Results are unchanged. The message no
+longer names a corpus version. `cog_explain()` reports fiscal periods when a result has
+them, with the number of rows that have none, and `cog_survey_year()` returns an integer
+`fiscal_year_end` when every date is `NA` (#84).
+
+## Mirrored files are checked before they are kept
+
+`cog_mirror()` now checks every file it copies or downloads against the manifest's sha256
+before moving it into place. Before, only a file already in the mirror was checked, so a
+truncated download was reported as `"downloaded"`. A file that does not match stops the
+mirror with an error of class `uscogdata_mirror_failed` that names it; running
+`cog_mirror()` again skips the files already verified (#83, #91).
+
+## Rollup scope notes describe each row's own government
+
+The `scope_note` column of `cog_geographic_rollup()` now says whose spending the row is and
+which governments in the area it leaves out. The old notes called every town a "city
+proper" and said a county's total covered areas "outside the listed city", which was wrong
+when the caller listed every municipality in the county. Amounts are unchanged (#89).
+
+## The common-functions sum stops on a missing category
+
+`cog_nss_observations()` now stops with `uscogdata_nss_unknown_category` when the corpus
+does not define one of the ten categories `exp_common_functions` adds up. Before, only
+`cog_nss_measures()` checked, so a direct caller could get a short sum with no error (#102).
+
 ## A February 28 year end is the end of February
 
 A `fiscal_year_end` of `228` is now read as the last day of February and reported as
