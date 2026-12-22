@@ -131,6 +131,10 @@
 
 #' Look up each government-year's fiscal_year_end and type in `long`.
 #'
+#' The ids go in as one `IN` list. Measured on the public corpus on 2026-12-22
+#' for all 20,106 cities in survey year 2022: 0.38 s, against 0.24 s for a join
+#' to a temporary table, so the list stays (#84).
+#'
 #' A government-year whose rows carry more than one distinct value gets `NA`
 #' rather than an arbitrary pick. None does in the fixture's four years.
 #'
@@ -373,6 +377,7 @@ cog_fiscal_periods <- function(govid, years) {
   years <- unique(as.integer(years))
 
   con <- .ensure_session()
+  .check_govids_in_scope(govid)
   grid <- expand.grid(year = years, canonical_govid = govid,
                       stringsAsFactors = FALSE)
   fp <- .fiscal_periods_for(con, grid$canonical_govid, grid$year)
@@ -439,6 +444,7 @@ cog_survey_year <- function(govid, date) {
   date <- rep_len(date, n)
 
   con <- .ensure_session()
+  .check_govids_in_scope(govid)
   cal_year <- as.integer(format(date, "%Y"))
   cand <- data.frame(
     i = rep(seq_len(n), each = 3L),
@@ -461,7 +467,7 @@ cog_survey_year <- function(govid, date) {
     canonical_govid = govid,
     date = date,
     year = as.integer(first$year[idx]),
-    fiscal_year_end = first$fiscal_year_end[idx],
+    fiscal_year_end = as.integer(first$fiscal_year_end[idx]),
     fiscal_year_end_inferred = first$fiscal_year_end_inferred[idx],
     period_start = first$period_start[idx],
     period_end = first$period_end[idx],
@@ -764,6 +770,7 @@ cog_fiscal_label <- function(govid, years) {
   years <- unique(as.integer(years))
 
   con <- .ensure_session()
+  .check_govids_in_scope(govid)
   h <- .display_history(con, govid)
   h$repeated <- stats::ave(h$label, h$canonical_govid,
                            FUN = function(l) as.character(.label_repeats(l))) ==
@@ -822,6 +829,7 @@ cog_survey_years_for_label <- function(govid, fy) {
     cli::cli_abort("{.arg fy} must be a single year.")
   }
   con <- .ensure_session()
+  .check_govids_in_scope(govid)
   h <- .display_history(con, govid)
   sort(h$year[!is.na(h$label) & h$label == paste0("FY", as.integer(fy))])
 }

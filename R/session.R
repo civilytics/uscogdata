@@ -99,7 +99,7 @@ cog_open <- function(url = .resolve_url(),
 
 # Check which of the supplied govids exist in canonical_fips_xwalk.
 # Emits a cli message listing any missing ones alongside a pointer to the
-# v0.1 scope explanation; returns both sets so callers can attach them to
+# scope explanation; returns both sets so callers can attach them to
 # provenance.
 #' @noRd
 .check_govids_in_scope <- function(govids) {
@@ -117,7 +117,7 @@ cog_open <- function(url = .resolve_url(),
     shown <- paste(utils::head(missing, 5L), collapse = ", ")
     more <- if (n > 5L) sprintf(" (+%d more)", n - 5L) else ""
     cli::cli_inform(c(
-      i = sprintf("%d govid%s not found in v0.1 corpus: %s%s",
+      i = sprintf("%d govid%s not found in the corpus: %s%s",
                   n, if (n == 1L) "" else "s", shown, more),
       i = "Common causes: typo, pre-2017 PID that isn't bridged, or a scope-excluded type (4=special district, 5=school district).",
       i = "Resolve canonical names with cog_gov_search() first."

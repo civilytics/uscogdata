@@ -279,3 +279,12 @@ test_that("cog_suggestions() validates years_present", {
 test_that("cog_suggestions() is exported", {
   expect_true("cog_suggestions" %in% getNamespaceExports("uscogdata"))
 })
+
+test_that("cog_suggestions() reports an unknown govid, as the verbs do (#84)", {
+  skip_if_no_corpus()
+  expect_message(
+    s <- cog_suggestions("999999999999", 2011L, "Corrections", years_present = integer(0)),
+    "not found in the corpus"
+  )
+  expect_identical(s, list())
+})

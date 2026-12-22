@@ -78,7 +78,22 @@
     "scope":          { "type": "object" },
     "codes_summed":   { "type": "object" },
     "aggregate_fallback": { "type": ["object", "null"] },
-    "transformations":{ "type": "object" },
+    "transformations": {
+      "type": "object",
+      "properties": {
+        "fiscal_period": {
+          "type": "object",
+          "description": "Present only when `fiscal_period = TRUE`. How period_start, period_end and calendar_year were derived from each government-year's fiscal year end.",
+          "properties": {
+            "applied": { "type": "boolean" },
+            "source": { "type": "string" },
+            "rule": { "type": "string" },
+            "rows_without_period": { "type": "integer", "description": "Rows whose government-year has no usable fiscal year end; their period columns are null." },
+            "rows_inferred": { "type": "integer", "description": "Rows whose year end was recorded as a month only and read as that month's last day." }
+          }
+        }
+      }
+    },
     "series_break_refs": { "type": "array", "items": { "type": "string" } },
     "completion": {
       "type": "object",

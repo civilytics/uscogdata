@@ -32,7 +32,8 @@
 #' `transformations$units_conversion` records the `$1,000s`-to-dollars
 #' multiply that every amount column has already had applied.
 #' `transformations$per_capita` records the population denominator and its
-#' year range. `coverage` and `coverage_mode` appear on multi-government
+#' year range. `transformations$fiscal_period` appears when
+#' `fiscal_period = TRUE` and counts the rows with no period. `coverage` and `coverage_mode` appear on multi-government
 #' results (see [cog_geographic_rollup()]). `completion` appears when
 #' `complete = TRUE`. `carry_forward` counts the rows that are Census estimates
 #' carried forward from an earlier year. `balance_caveats` appears on [cog_balances()] results.
@@ -278,6 +279,12 @@ cog_explain <- function(result, format = c("print", "list")) {
   infl <- prov$transformations$inflation
   if (isTRUE(infl$applied)) {
     cli::cli_text("Inflation: {infl$index}, base year {infl$base_year}")
+  }
+  fp <- prov$transformations$fiscal_period
+  if (isTRUE(fp$applied)) {
+    cli::cli_text(
+      "Fiscal periods: {fp$rule} {fp$rows_without_period} row(s) without a period; {fp$rows_inferred} read from a month-only year end."
+    )
   }
 
   cli::cli_h2("Scope")
