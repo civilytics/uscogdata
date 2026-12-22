@@ -29,7 +29,7 @@ USCOGDATA_URL (local path or https://)
 - `R/session.R` — `cog_open()`, `cog_close()`, `.ensure_session()`, `.coerce_govid_input()`
 - `R/manifest.R` — `.fetch_or_cache_manifest()`, `.is_local_path()` (local paths bypass HTTP/cache)
 - `R/views.R` — `.register_views()` (substitutes `{url}` into SQL files at `inst/sql/`)
-- `inst/sql/` — **23** SQL view definitions (measured), numbered by load order
+- `inst/sql/` — **25** SQL view definitions (measured), numbered by load order
   (`10-` through `46-`): the `*_long` layer (`long`, `spending_long`,
   `revenue_long`, `ig_long`, `balance_long`, plus `_harmonized` variants of
   `spending_long`/`revenue_long`/`ig_long`), the `*_annotated` layer
@@ -38,7 +38,7 @@ USCOGDATA_URL (local path or https://)
   `revenue_annotated`/`ig_annotated`), and metadata views
   (`canonical_fips_xwalk`, `summary_categories`, `gov_population_yearly`,
   `harmonization_map`, `harmonization_recipes`, `series_breaks_pq`,
-  `representation`, `code_set`)
+  `representation`, `code_set`, `carry_forward`, `fiscal_year_end_fill`)
 - `R/spending.R` / `R/revenue.R` — `cog_spending()` / `cog_revenue()` via shared `.verb_spendrev()`
 - `R/balances.R` — `cog_balances()`. A third money-adjacent verb, but returns a
   **stock** (a balance at a point in time) rather than a **flow** (activity
@@ -46,6 +46,11 @@ USCOGDATA_URL (local path or https://)
   no `expenditure_concept`/`revenue_concept`/`complete`/`subtype` arguments.
   `R/balance_caveats.R` attaches `provenance$balance_caveats` (GAAP-vs-gross
   disclosure + measured per-subtype coverage windows).
+- `R/carry_forward.R` — marks amounts Census carried forward from an earlier
+  year (FY2023 and FY2024 only; every other year is `NA`, unknown). The three
+  money and holdings verbs call it on every query.
+- `R/fiscal.R` — fiscal-year periods and labels. The period functions never
+  borrow a year end; the label functions do, and say so.
 - `R/rollup.R` — `cog_geographic_rollup()` (accepts named list of govids by layer)
 - `R/peers.R` — `cog_find_peers()` + `cog_peer_compare()`
 - `R/search.R` — `cog_gov_search()` (name pattern, state, type filters)
@@ -61,40 +66,11 @@ USCOGDATA_URL (local path or https://)
 Any value without `://` is treated as a local path by `.is_local_path()` and reads
 `manifest.json` directly from disk (no HTTP, no TTL cache).
 
-## Current State (2026-08-03)
+## Current state
 
-**Version:** 0.1.0 (pre-release)  
-**Branch:** `feat/cog-balances-25`, commit `fde62eb`  
-**Tests:** 788 PASS / 0 FAIL / 0 SKIP / 0 WARN (measured `testthat::test_local()`, 2026-08-03, after the final-review fix wave)  
-**CI:** Gitea Actions green (`.gitea/workflows/ci.yml`)
-
-### Completed (Tasks 2.1–2.7)
-
-All **14** exports implemented and tested (measured from `NAMESPACE`):
-`cog_spending`, `cog_revenue`, `cog_balances`, `cog_explain`,
-`cog_geographic_rollup`, `cog_find_peers`, `cog_peer_compare`,
-`cog_gov_search`, `cog_mirror`, `cog_categories`, `cog_recipes`,
-`cog_manifest`, `cog_basket_resolution`, `cog_basket_unresolved`.
-
-Bundled fixture corpus at `inst/extdata/fixture_corpus/` (years
-2011, 2012, 2019, 2020 — measured via DuckDB `read_parquet(hive_partitioning=1)`,
-2026-08-03; all 50 states). Tests run fully offline — no credentials needed.
-
-### Remaining to v0.1 release
-
-1. **Task 2.8 — Docs:** mostly done — all 14 exports have a `man/*.Rd`,
-   `README.md` and `_pkgdown.yml` exist, and `vignettes/` carries
-   `total-spending.Rmd` + `population-denominators.Rmd`. Outstanding:
-   `pkgdown::build_site()` has never been run (no `docs/`).
-
-2. **Phase 3 — cog_explorer bridge:** create
-   `cog_explorer/examples/hello_world_uscogdata.Rmd` (installs from Gitea, runs
-   `cog_spending()` against live Nextcloud corpus, renders a chart). Gate N14.
-
-3. **Release gates:** run test suite against live corpus
-   (`USCOGDATA_URL=<live-url> devtools::test()`), add
-   `^inst/extdata/fixture_corpus$` to `.Rbuildignore`, tag `v0.1.0`, cut
-   Gitea release.
+Read `pm/STATUS.md`, which compass generates: where the project stands, what is ready to
+work on, and what waits on a person. Versions and changes are in `NEWS.md`, exports in
+`NAMESPACE`. Do not restate any of them here; the copy goes stale (#74).
 
 ## Testing
 
@@ -102,6 +78,10 @@ Bundled fixture corpus at `inst/extdata/fixture_corpus/` (years
 devtools::test()          # uses bundled fixture, fully offline
 testthat::test_local()    # same, used by CI
 ```
+
+The fixture is at `inst/extdata/fixture_corpus/`: survey years 2011, 2012, 2019 and 2020,
+all 50 states. It has no FY2023 or FY2024 rows; `with_estimate_tables_corpus()` in
+`helper-fixture.R` builds a small corpus that does.
 
 `tests/testthat/setup.R` sets `USCOGDATA_URL` to the bundled fixture automatically.
 `helper-fixture.R` provides `skip_if_no_corpus()`, `fixture_corpus_path()`,
@@ -132,3 +112,21 @@ devtools::test()
 It carries the purpose, direction, and constraints for this domain. It is not optional
 context — read it before planning or writing code, not after. (An `@` import will not
 work here; project-level imports don't preload. The read is the mechanism.)
+
+## New Social Science charter
+
+This package is part of New Social Science (NSS). Check a plan against the
+[NSS project charter](https://gitea.civilytics.org/Civilytics/agenthome/src/branch/main/wiki/resources/nss-charter.md)
+before building; on a machine with the wiki it is at
+`../agenthome/wiki/resources/nss-charter.md`. It is proposed and will change, so link it and
+cite its sections by title; never copy it here. The
+[projects under NSS](https://gitea.civilytics.org/Civilytics/agenthome/src/branch/main/wiki/projects/new-social-science.md)
+are listed in the wiki. Three sections bear most on this package:
+
+- **Data infrastructure as a scientific instrument** — the reader is a product other
+  people build on, not support for one analysis.
+- **Verifiability and traceability** — every result carries `provenance`, so a number can be
+  traced to its item codes, corpus build and query.
+- **Scientific accountability and uncertainty** — a result says what is reported, what is
+  estimated and what is unknown. An unknown amount is `NA`,
+  never a zero.

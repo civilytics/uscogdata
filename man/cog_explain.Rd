@@ -47,8 +47,10 @@ $0" and starts meaning "not reported".
 \code{transformations$units_conversion} records the \verb{$1,000s}-to-dollars
 multiply that every amount column has already had applied.
 \code{transformations$per_capita} records the population denominator and its
-year range. \code{coverage} and \code{coverage_mode} appear on multi-government
+year range. \code{transformations$fiscal_period} appears when
+\code{fiscal_period = TRUE} and counts the rows with no period. \code{coverage} and \code{coverage_mode} appear on multi-government
 results (see \code{\link[=cog_geographic_rollup]{cog_geographic_rollup()}}). \code{completion} appears when
-\code{complete = TRUE}. \code{balance_caveats} appears on \code{\link[=cog_balances]{cog_balances()}} results.
+\code{complete = TRUE}. \code{carry_forward} counts the rows that are Census estimates
+carried forward from an earlier year. \code{balance_caveats} appears on \code{\link[=cog_balances]{cog_balances()}} results.
 }
 

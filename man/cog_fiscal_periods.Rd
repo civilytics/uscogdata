@@ -120,7 +120,8 @@ calendar year of \code{period_end}.
 
 From FY2023 the source files mark some rows as estimates carried forward
 from an earlier year. The periods here describe the survey year, not the
-year a carried-forward row's data pertain to.
+year a carried-forward row's data pertain to. The \code{carry_forward} argument
+of the verbs says which amounts those are.
 }
 
 \examples{

@@ -69,6 +69,15 @@
 #'   `period_start` is the start of that fiscal year.
 #'   Defaults to `FALSE`, which leaves the result unchanged.
 #'
+#' @param carry_forward If `TRUE`, add two columns saying how much of each
+#'   amount is an earlier year's figure that Census carried forward to fill a
+#'   missing filing: `carried_forward` (`TRUE` where no part of the amount is
+#'   from the survey year) and `share_earlier_years` (earlier years' share of
+#'   the nominal amount, `NA` where the amount is 0). Both are `NA`, meaning
+#'   unknown, for every survey year the corpus does not mark. It marks 2023 and
+#'   2024, where about a fifth of rows are carried forward. This verb has no
+#'   `notes` column; `provenance$carry_forward` counts the affected rows
+#'   whatever this argument is.
 #' @return Tibble with columns `year`, `canonical_govid`, `gov_name`,
 #'   `balance_subtype`, `category`, `amt_nominal`, `codes_included`,
 #'   `aggregate_fallback`, plus optional `amt_per_capita_nominal` and
@@ -77,7 +86,8 @@
 #'   **both** `per_capita = TRUE` and `adjust_to_year` are set -- there is no
 #'   nominal per-capita column to deflate otherwise), and `fiscal_year_end`,
 #'   `fiscal_year_end_inferred`, `period_start`, `period_end` and
-#'   `calendar_year` when `fiscal_period = TRUE`. Amounts are full US dollars.
+#'   `calendar_year` when `fiscal_period = TRUE`, and `carried_forward` and
+#'   `share_earlier_years` when `carry_forward = TRUE`. Amounts are full US dollars.
 #'
 #'   Carries a `provenance` attribute matching
 #'   `inst/schemas/provenance-v1.json`, whose `balance_caveats` block reports
@@ -95,7 +105,8 @@ cog_balances <- function(govid = NULL, years, category = NULL,
                          per_capita = FALSE, adjust_to_year = NULL,
                          basis = c("harmonized", "raw"), recipe = NULL,
                          state = NULL, type = NULL,
-                         limit = NULL, offset = NULL, fiscal_period = FALSE) {
+                         limit = NULL, offset = NULL, fiscal_period = FALSE,
+                         carry_forward = FALSE) {
   call <- match.call()
   basis <- match.arg(basis, c("harmonized", "raw"))
   # Coerce FIRST, validate second: .validate_verb_inputs() asserts
@@ -118,7 +129,8 @@ cog_balances <- function(govid = NULL, years, category = NULL,
   # validator's own doc comment for the incident that made that matter.
   .validate_verb_inputs(govid, years, category, per_capita, adjust_to_year,
                         recipe)
-  .validate_fiscal_period_arg(fiscal_period)
+  .validate_flag_arg(fiscal_period, "fiscal_period")
+  .validate_flag_arg(carry_forward, "carry_forward")
 
   # Same semantics as the money verbs (R/pagination.R). Only the `recipe`
   # conflict applies here: cog_balances() has no `complete` argument, and a
@@ -194,6 +206,8 @@ cog_balances <- function(govid = NULL, years, category = NULL,
     attr(result, ".real_dollars") <- NULL
   }
   if (fiscal_period) result <- .attach_fiscal_period(result, con)
+  carried <- .carry_forward_for(result, con)
+  if (carry_forward) result <- .attach_carry_forward(result, carried)
 
   prov <- .build_provenance(
     verb = "cog_balances", call = call, govid = govid, years = years,
@@ -213,6 +227,7 @@ cog_balances <- function(govid = NULL, years, category = NULL,
     prov$transformations$fiscal_period <- .fiscal_period_provenance(result)
   }
   if (!is.null(adjust_to_year)) prov$transformations$real_dollars <- real_dollars
+  prov$carry_forward <- .carry_forward_provenance(carried)
 
   prov$balance_caveats <- .balance_caveats(
     con, prov$codes_summed$observed, years

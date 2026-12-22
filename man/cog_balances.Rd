@@ -16,7 +16,8 @@ cog_balances(
   type = NULL,
   limit = NULL,
   offset = NULL,
-  fiscal_period = FALSE
+  fiscal_period = FALSE,
+  carry_forward = FALSE
 )
 }
 \arguments{
@@ -103,6 +104,16 @@ measured at the end of the
 fiscal year, so \code{period_end} is the date the balance describes and
 \code{period_start} is the start of that fiscal year.
 Defaults to \code{FALSE}, which leaves the result unchanged.}
+
+\item{carry_forward}{If \code{TRUE}, add two columns saying how much of each
+amount is an earlier year's figure that Census carried forward to fill a
+missing filing: \code{carried_forward} (\code{TRUE} where no part of the amount is
+from the survey year) and \code{share_earlier_years} (earlier years' share of
+the nominal amount, \code{NA} where the amount is 0). Both are \code{NA}, meaning
+unknown, for every survey year the corpus does not mark. It marks 2023 and
+2024, where about a fifth of rows are carried forward. This verb has no
+\code{notes} column; \code{provenance$carry_forward} counts the affected rows
+whatever this argument is.}
 }
 \value{
 Tibble with columns \code{year}, \code{canonical_govid}, \code{gov_name},
@@ -113,7 +124,8 @@ Tibble with columns \code{year}, \code{canonical_govid}, \code{gov_name},
 \strong{both} \code{per_capita = TRUE} and \code{adjust_to_year} are set -- there is no
 nominal per-capita column to deflate otherwise), and \code{fiscal_year_end},
 \code{fiscal_year_end_inferred}, \code{period_start}, \code{period_end} and
-\code{calendar_year} when \code{fiscal_period = TRUE}. Amounts are full US dollars.
+\code{calendar_year} when \code{fiscal_period = TRUE}, and \code{carried_forward} and
+\code{share_earlier_years} when \code{carry_forward = TRUE}. Amounts are full US dollars.
 
 Carries a \code{provenance} attribute matching
 \code{inst/schemas/provenance-v1.json}, whose \code{balance_caveats} block reports

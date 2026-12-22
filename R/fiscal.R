@@ -131,6 +131,10 @@
 
 #' Look up each government-year's fiscal_year_end and type in `long`.
 #'
+#' The ids go in as one `IN` list. Measured on the public corpus on 2026-12-22
+#' for all 20,106 cities in survey year 2022: 0.38 s, against 0.24 s for a join
+#' to a temporary table, so the list stays (#84).
+#'
 #' A government-year whose rows carry more than one distinct value gets `NA`
 #' rather than an arbitrary pick. None does in the fixture's four years.
 #'
@@ -238,15 +242,6 @@
   )
 }
 
-#' @noRd
-.validate_fiscal_period_arg <- function(fiscal_period) {
-  if (!is.logical(fiscal_period) || length(fiscal_period) != 1L ||
-      is.na(fiscal_period)) {
-    cli::cli_abort("{.arg fiscal_period} must be {.code TRUE} or {.code FALSE}.")
-  }
-  invisible(fiscal_period)
-}
-
 #' Fiscal-year periods behind survey years
 #'
 #' Returns the calendar months each survey year covers for each government.
@@ -341,7 +336,8 @@
 #'
 #' From FY2023 the source files mark some rows as estimates carried forward
 #' from an earlier year. The periods here describe the survey year, not the
-#' year a carried-forward row's data pertain to.
+#' year a carried-forward row's data pertain to. The `carry_forward` argument
+#' of the verbs says which amounts those are.
 #'
 #' @param govid Character vector of `canonical_govid` values, or a data frame
 #'   with a `canonical_govid` column.
@@ -381,6 +377,7 @@ cog_fiscal_periods <- function(govid, years) {
   years <- unique(as.integer(years))
 
   con <- .ensure_session()
+  .check_govids_in_scope(govid)
   grid <- expand.grid(year = years, canonical_govid = govid,
                       stringsAsFactors = FALSE)
   fp <- .fiscal_periods_for(con, grid$canonical_govid, grid$year)
@@ -447,6 +444,7 @@ cog_survey_year <- function(govid, date) {
   date <- rep_len(date, n)
 
   con <- .ensure_session()
+  .check_govids_in_scope(govid)
   cal_year <- as.integer(format(date, "%Y"))
   cand <- data.frame(
     i = rep(seq_len(n), each = 3L),
@@ -469,7 +467,7 @@ cog_survey_year <- function(govid, date) {
     canonical_govid = govid,
     date = date,
     year = as.integer(first$year[idx]),
-    fiscal_year_end = first$fiscal_year_end[idx],
+    fiscal_year_end = as.integer(first$fiscal_year_end[idx]),
     fiscal_year_end_inferred = first$fiscal_year_end_inferred[idx],
     period_start = first$period_start[idx],
     period_end = first$period_end[idx],
@@ -596,14 +594,34 @@ cog_survey_year <- function(govid, date) {
   dup & !is.na(label)
 }
 
+#' Do the survey years on both sides of a blank year end agree?
+#'
+#' From the corpus's fiscal_year_end_fill.parquet, which lists the blank year
+#' ends whose neighbors are both valid and equal (#111).
+#' @return Logical per element: `TRUE` where the table lists it, `FALSE` in a
+#'   survey year the table covers where it does not, and `NA` (unknown) in any
+#'   other year or on a corpus without the table.
+#' @noRd
+.neighbors_agree <- function(con, govids, years) {
+  out <- rep(NA, length(years))
+  if (!.corpus_has_table(.uscogdata_env$manifest,
+                         "fiscal_year_end_fill.parquet")) return(out)
+  fill <- DBI::dbGetQuery(
+    con, "SELECT canonical_govid, year FROM fiscal_year_end_fill")
+  covered <- years %in% fill$year
+  out[covered] <- paste(govids, years)[covered] %in%
+    paste(fill$canonical_govid, fill$year)
+  out
+}
+
 #' Display periods over each government's full history.
 #'
 #' One query reads every survey year the corpus holds for `govids`; each
 #' government's year ends are then filled with `.borrow_year_end()` and
 #' applied to each survey year's own rule (government type, D.C.).
 #' @return Tibble with `canonical_govid`, `year`, `period_start`,
-#'   `period_end`, `year_end_source`, `borrowed_from` and `label` (character),
-#'   one row per government-year in the corpus.
+#'   `period_end`, `year_end_source`, `borrowed_from`, `neighbors_agree` and
+#'   `label` (character), one row per government-year in the corpus.
 #' @noRd
 .display_history <- function(con, govids) {
   fy <- .fiscal_year_lookup(con, govids, years = NULL)
@@ -611,6 +629,8 @@ cog_survey_year <- function(govid, date) {
   b <- .borrow_year_end(fy$year, fy$fiscal_year_end, fy$canonical_govid)
   per <- .survey_period(fy$year, b$fiscal_year_end, fy$gov_type,
                         fy$canonical_govid)
+  agree <- .neighbors_agree(con, fy$canonical_govid, fy$year)
+  agree[b$year_end_source != "borrowed"] <- NA
   label <- rep(NA_character_, nrow(fy))
   has_end <- !is.na(per$period_end)
   label[has_end] <- paste0("FY", format(per$period_end[has_end], "%Y"))
@@ -621,6 +641,7 @@ cog_survey_year <- function(govid, date) {
     period_end = per$period_end,
     year_end_source = b$year_end_source,
     borrowed_from = b$borrowed_from,
+    neighbors_agree = agree,
     label = label
   )
 }
@@ -679,6 +700,13 @@ cog_survey_year <- function(govid, date) {
 #' borrowing year's own survey-year rule. `year_end_source` and
 #' `borrowed_from` say where each row's year end came from.
 #'
+#' Most of survey year 1993 has no year end in the Census file. For it, the
+#' corpus publishes which governments have the same valid year end in 1992 and
+#' 1994, and `neighbors_agree` is `TRUE` for those borrowed rows and `FALSE`
+#' for the other borrowed rows of that year. It is `NA` wherever the corpus
+#' does not say: other survey years, rows that are not borrowed, and a corpus
+#' published before 2026-12-14.
+#'
 #' `period_start` and `period_end` here are therefore display periods and may
 #' rest on a borrowed year end. [cog_fiscal_periods()] and the
 #' `fiscal_period` columns of the verbs never borrow: they are `NA` where the
@@ -715,7 +743,8 @@ cog_survey_year <- function(govid, date) {
 #'   `"FY2020"`), `months` (such as `"October 2018–September 2019"`),
 #'   `period_start` and `period_end` (Dates, inclusive), `year_end_source`
 #'   (`"reported"`, `"inferred"` for a month-only code, `"borrowed"` or
-#'   `"none"`), `borrowed_from` (the survey year borrowed from) and `repeated`
+#'   `"none"`), `borrowed_from` (the survey year borrowed from),
+#'   `neighbors_agree` (logical, see "Borrowed year ends") and `repeated`
 #'   (logical). `label`, `months` and the periods are `NA` where
 #'   `year_end_source` is `"none"`: the government has no usable year end in
 #'   any survey year, or no rows in the year requested.
@@ -741,6 +770,7 @@ cog_fiscal_label <- function(govid, years) {
   years <- unique(as.integer(years))
 
   con <- .ensure_session()
+  .check_govids_in_scope(govid)
   h <- .display_history(con, govid)
   h$repeated <- stats::ave(h$label, h$canonical_govid,
                            FUN = function(l) as.character(.label_repeats(l))) ==
@@ -763,6 +793,7 @@ cog_fiscal_label <- function(govid, years) {
     period_end = h$period_end[idx],
     year_end_source = source,
     borrowed_from = h$borrowed_from[idx],
+    neighbors_agree = h$neighbors_agree[idx],
     repeated = repeated
   )
 }
@@ -798,6 +829,7 @@ cog_survey_years_for_label <- function(govid, fy) {
     cli::cli_abort("{.arg fy} must be a single year.")
   }
   con <- .ensure_session()
+  .check_govids_in_scope(govid)
   h <- .display_history(con, govid)
   sort(h$year[!is.na(h$label) & h$label == paste0("FY", as.integer(fy))])
 }

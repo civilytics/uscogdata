@@ -47,12 +47,21 @@ test_that("cog_geographic_rollup scope_notes describe each layer", {
                   city = "122011161585"),
     category = "Police", years = 2020L
   )
-  state_notes <- unique(r$scope_note[r$layer == "state"])
-  expect_true(any(grepl("state total", state_notes)))
-  county_notes <- unique(r$scope_note[r$layer == "county"])
-  expect_true(any(grepl("county", county_notes)))
-  city_notes <- unique(r$scope_note[r$layer == "city"])
-  expect_true(any(grepl("city proper", city_notes)))
+  note <- function(layer) unique(r$scope_note[r$layer == layer])
+  # One note per layer, saying whose spending the row is (#89).
+  expect_match(note("state"), "state government's own spending")
+  expect_match(note("county"), "county government's own spending")
+  expect_match(note("city"), "municipality's own spending")
+})
+
+test_that("scope notes hold for towns and for a county's whole territory (#89)", {
+  # The city layer also carries towns and villages, and a caller may list every
+  # municipality in a county, so no note may call the government a city or say
+  # what lies outside "the listed city".
+  notes <- .rollup_scope_note(c("state", "county", "city"))
+  expect_false(anyNA(notes))
+  expect_false(any(grepl("city proper|listed cit", notes)))
+  expect_match(notes[2:3], "special districts and school districts", all = TRUE)
 })
 
 test_that("cog_geographic_rollup single-layer call works", {

@@ -79,14 +79,16 @@
 #'   optional `pop_source`, `codes_included`, `aggregate_fallback`, `notes`,
 #'   `value_source` when `complete = TRUE`, and `fiscal_year_end`,
 #'   `fiscal_year_end_inferred`, `period_start`, `period_end` and
-#'   `calendar_year` when `fiscal_period = TRUE`.
+#'   `calendar_year` when `fiscal_period = TRUE`, and `carried_forward` and
+#'   `share_earlier_years` when `carry_forward = TRUE`.
 #' @export
 cog_revenue <- function(govid = NULL, years, category = NULL,
                         per_capita = FALSE, adjust_to_year = NULL,
                         basis = c("harmonized", "raw"), recipe = NULL,
                         revenue_concept = c("general", "total"),
                         complete = FALSE, limit = NULL, offset = NULL,
-                        state = NULL, type = NULL, fiscal_period = FALSE) {
+                        state = NULL, type = NULL, fiscal_period = FALSE,
+                        carry_forward = FALSE) {
   # flow_prefixes no longer classifies rows (crosswalk revenue_subtype
   # membership does -- General Revenue, i.e. everything except
   # insurance_trust) -- it only scopes the recipe-suggestion machinery to
@@ -110,6 +112,7 @@ cog_revenue <- function(govid = NULL, years, category = NULL,
     offset         = offset,
     state          = state,
     type           = type,
-    fiscal_period  = fiscal_period
+    fiscal_period  = fiscal_period,
+    carry_forward  = carry_forward
   )
 }

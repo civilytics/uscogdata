@@ -91,6 +91,32 @@
   paste0("exp_", gsub("^_+|_+$", "", slug))
 }
 
+#' The expenditure categories the corpus defines.
+#' @noRd
+.nss_expenditure_categories <- function() {
+  cats <- cog_categories()
+  unique(cats$category[cats$category_type == "expenditure" &
+                         cats$category != "All Categories"])
+}
+
+#' Stop unless the corpus defines every category `exp_common_functions` sums.
+#'
+#' A renamed or missing category would otherwise shorten the sum with no error
+#' (#102). A government that reports none of a category the corpus does define
+#' is a missing row, not an unknown name, and passes.
+#' @param defined Expenditure category names the corpus defines.
+#' @noRd
+.nss_check_common_categories <- function(defined) {
+  missing_common <- setdiff(.nss_common_function_categories, defined)
+  if (length(missing_common) > 0L) {
+    cli::cli_abort(
+      "The common-functions list names categor{?y/ies} the corpus does not define: {.val {missing_common}}.",
+      class = "uscogdata_nss_unknown_category"
+    )
+  }
+  invisible(defined)
+}
+
 #' The item flags behind each (year, government, category) of a cohort.
 #'
 #' Reads the same view, subtype scope and cohort that `cog_spending()` reads
@@ -303,6 +329,7 @@
 #' @export
 cog_nss_observations <- function(years, types = 0:3) {
   years <- sort(unique(as.integer(years)))
+  .nss_check_common_categories(.nss_expenditure_categories())
   rows <- dplyr::bind_rows(lapply(types, .nss_category_rows, years = years))
   rows <- .nss_add_sums(rows)
 
@@ -355,18 +382,10 @@ cog_nss_observations <- function(years, types = 0:3) {
 #' @export
 cog_nss_measures <- function(obs) {
   ids <- sort(unique(obs$measure))
-  cats <- cog_categories()
-  cats <- unique(cats$category[cats$category_type == "expenditure" &
-                                 cats$category != "All Categories"])
+  cats <- .nss_expenditure_categories()
   names(cats) <- .nss_measure_id(cats)
   sums <- c("exp_education", "exp_excl_education", "exp_common_functions")
-  missing_common <- setdiff(.nss_common_function_categories, cats)
-  if (length(missing_common) > 0L) {
-    cli::cli_abort(
-      "The common-functions list names categor{?y/ies} the corpus does not define: {.val {missing_common}}.",
-      class = "uscogdata_nss_unknown_category"
-    )
-  }
+  .nss_check_common_categories(cats)
   unknown <- setdiff(ids, c(names(cats), sums))
   if (length(unknown) > 0L) {
     cli::cli_abort(

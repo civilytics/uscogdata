@@ -38,13 +38,13 @@ test_that("cog_gov_search for excluded types emits message and returns empty", {
   skip_if_no_corpus()
   expect_message(
     r <- cog_gov_search(type = 4L),
-    "v0.1|excluded"
+    "excluded"
   )
   expect_equal(nrow(r), 0L)
   expect_true("canonical_govid" %in% names(r))
   expect_message(
     r2 <- cog_gov_search(type = "special_district"),
-    "v0.1|excluded"
+    "excluded"
   )
   expect_equal(nrow(r2), 0L)
 })

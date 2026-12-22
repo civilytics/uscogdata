@@ -18,7 +18,8 @@ order \code{govid} x \code{years}: \code{canonical_govid}, \code{year}, \code{la
 \code{"FY2020"}), \code{months} (such as \code{"October 2018–September 2019"}),
 \code{period_start} and \code{period_end} (Dates, inclusive), \code{year_end_source}
 (\code{"reported"}, \code{"inferred"} for a month-only code, \code{"borrowed"} or
-\code{"none"}), \code{borrowed_from} (the survey year borrowed from) and \code{repeated}
+\code{"none"}), \code{borrowed_from} (the survey year borrowed from),
+\code{neighbors_agree} (logical, see "Borrowed year ends") and \code{repeated}
 (logical). \code{label}, \code{months} and the periods are \code{NA} where
 \code{year_end_source} is \code{"none"}: the government has no usable year end in
 any survey year, or no rows in the year requested.
@@ -38,6 +39,13 @@ year end from the nearest survey year of the same government that has one;
 on a tie, the earlier year. The borrowed year end is applied to the
 borrowing year's own survey-year rule. \code{year_end_source} and
 \code{borrowed_from} say where each row's year end came from.
+
+Most of survey year 1993 has no year end in the Census file. For it, the
+corpus publishes which governments have the same valid year end in 1992 and
+1994, and \code{neighbors_agree} is \code{TRUE} for those borrowed rows and \code{FALSE}
+for the other borrowed rows of that year. It is \code{NA} wherever the corpus
+does not say: other survey years, rows that are not borrowed, and a corpus
+published before 2026-12-14.
 
 \code{period_start} and \code{period_end} here are therefore display periods and may
 rest on a borrowed year end. \code{\link[=cog_fiscal_periods]{cog_fiscal_periods()}} and the

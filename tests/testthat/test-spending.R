@@ -54,7 +54,7 @@ test_that("cog_spending for unknown govid returns empty tibble + informs", {
   skip_if_no_corpus()
   expect_message(
     r <- cog_spending("XXXINVALID", 2020L, "Corrections"),
-    "not found|v0.1"
+    "not found in the corpus"
   )
   expect_s3_class(r, "tbl_df")
   expect_equal(nrow(r), 0L)

@@ -31,8 +31,10 @@ test_that(".make_cohort() reuses the search verb's coercers for invalid input", 
   expect_error(.make_cohort(state = "ZZ"), "Unknown state abbreviation")
   expect_error(.make_cohort(type = "special_district"), "Unknown type")
   # Out-of-scope types (4 = special district, 5 = school district) are refused
-  # by the numeric branch, with the v0.1-scope message.
+  # by the numeric branch, with a message that names the types and no version.
   expect_error(.make_cohort(type = 4), "type must be 0, 1, 2, or 3")
+  msg <- tryCatch(.make_cohort(type = 4), error = conditionMessage)
+  expect_no_match(msg, "v0\\.1")
 })
 
 test_that(".make_cohort() rejects naming no cohort at all", {

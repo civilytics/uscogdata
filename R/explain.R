@@ -32,9 +32,11 @@
 #' `transformations$units_conversion` records the `$1,000s`-to-dollars
 #' multiply that every amount column has already had applied.
 #' `transformations$per_capita` records the population denominator and its
-#' year range. `coverage` and `coverage_mode` appear on multi-government
+#' year range. `transformations$fiscal_period` appears when
+#' `fiscal_period = TRUE` and counts the rows with no period. `coverage` and `coverage_mode` appear on multi-government
 #' results (see [cog_geographic_rollup()]). `completion` appears when
-#' `complete = TRUE`. `balance_caveats` appears on [cog_balances()] results.
+#' `complete = TRUE`. `carry_forward` counts the rows that are Census estimates
+#' carried forward from an earlier year. `balance_caveats` appears on [cog_balances()] results.
 #' @export
 cog_explain <- function(result, format = c("print", "list")) {
   format <- match.arg(format)
@@ -117,7 +119,7 @@ cog_explain <- function(result, format = c("print", "list")) {
   if (length(codes) == 0L) {
     cli::cli_alert_info("No item codes matched.")
   } else {
-    cli::cli_ul(codes)
+    cli::cli_ul(.cli_literal(codes))
   }
 
   if (isTRUE(prov$aggregate_fallback$applied)) {
@@ -143,7 +145,7 @@ cog_explain <- function(result, format = c("print", "list")) {
       sprintf("%s (%s, %s-%s, weight=%s)", x$component_code, x$gov_type_scope,
               x$year_min, x$year_max, x$weight)
     }, character(1))
-    cli::cli_ul(comp_lines)
+    cli::cli_ul(.cli_literal(comp_lines))
   }
 
   if (length(prov$suggestions) > 0L) {
@@ -159,7 +161,7 @@ cog_explain <- function(result, format = c("print", "list")) {
       }
       line
     }, character(1))
-    cli::cli_ul(sugg_lines)
+    cli::cli_ul(.cli_literal(sugg_lines))
   }
 
   if (!is.null(prov$coverage) && nrow(prov$coverage) > 0L) {
@@ -215,9 +217,11 @@ cog_explain <- function(result, format = c("print", "list")) {
     }
   }
 
+  .print_carry_forward(prov$carry_forward)
+
   if (length(prov$series_break_refs) > 0L) {
     cli::cli_h2("Series breaks")
-    cli::cli_ul(.series_break_story_lines(prov$series_break_refs))
+    cli::cli_ul(.cli_literal(.series_break_story_lines(prov$series_break_refs)))
   }
 
   # Kept in a section of its own: these qualify the whole result, so folding
@@ -225,7 +229,7 @@ cog_explain <- function(result, format = c("print", "list")) {
   # caveat about one series.
   if (length(prov$corpus_break_refs) > 0L) {
     cli::cli_h2("Corpus-wide caveats")
-    cli::cli_ul(.series_break_story_lines(prov$corpus_break_refs))
+    cli::cli_ul(.cli_literal(.series_break_story_lines(prov$corpus_break_refs)))
   }
 
   # Balance results only (NULL on money-verb provenance, so they are
@@ -242,7 +246,7 @@ cog_explain <- function(result, format = c("print", "list")) {
       cli::cli_text(
         "Requested years extend beyond what these families actually cover:"
       )
-      cli::cli_ul(vapply(bc$truncated, function(s) {
+      cli::cli_ul(vapply(.cli_literal(bc$truncated), function(s) {
         w <- bc$coverage_window[[s]]
         if (length(w) == 2L) {
           sprintf("%s: covered %s-%s in this corpus", s, w[1], w[2])
@@ -276,6 +280,12 @@ cog_explain <- function(result, format = c("print", "list")) {
   if (isTRUE(infl$applied)) {
     cli::cli_text("Inflation: {infl$index}, base year {infl$base_year}")
   }
+  fp <- prov$transformations$fiscal_period
+  if (isTRUE(fp$applied)) {
+    cli::cli_text(
+      "Fiscal periods: {fp$rule} {fp$rows_without_period} row(s) without a period; {fp$rows_inferred} read from a month-only year end."
+    )
+  }
 
   cli::cli_h2("Scope")
   cli::cli_text(
@@ -294,6 +304,21 @@ cog_explain <- function(result, format = c("print", "list")) {
   )
 
   invisible(NULL)
+}
+
+# Prints only when at least one row holds an earlier year's figure.
+#' @noRd
+.print_carry_forward <- function(cf) {
+  if (is.null(cf) || cf$rows_carried_forward + cf$rows_partly_earlier == 0L) {
+    return(invisible(NULL))
+  }
+  cli::cli_h2("Carried-forward estimates")
+  cli::cli_alert_warning(
+    "{cf$rows_carried_forward} row(s) are Census estimates carried forward from an earlier year; {cf$rows_partly_earlier} more are partly so."
+  )
+  cli::cli_text(
+    "The corpus marks only survey years {paste(cf$years_marked, collapse = ', ')}; for {cf$rows_unknown} row(s) here the answer is unknown. Pass {.code carry_forward = TRUE} for each row's share."
+  )
 }
 
 # One "break-story" line per referenced break_id: "SB109 (2005): <join_advice>".

@@ -360,3 +360,33 @@ test_that("a verb counts month-only rows in its fiscal_period provenance", {
   expect_identical(attr(m, "provenance")$transformations$fiscal_period$rows_inferred,
                    nrow(m))
 })
+
+test_that("the fiscal-year functions report an unknown govid, as the verbs do (#84)", {
+  skip_if_no_corpus()
+  bad <- "999999999999"
+  expect_message(p <- cog_fiscal_periods(bad, 2020L), "not found in the corpus")
+  expect_true(is.na(p$period_end))
+  expect_message(cog_survey_year(bad, as.Date("2020-04-15")), "not found in the corpus")
+  expect_message(cog_fiscal_label(bad, 2020L), "not found in the corpus")
+  expect_message(cog_survey_years_for_label(bad, 2020L), "not found in the corpus")
+  expect_no_message(cog_fiscal_periods("121011212191", 2020L))
+})
+
+test_that("cog_survey_year() keeps its column types when every date is NA (#84)", {
+  skip_if_no_corpus()
+  r <- cog_survey_year("121011212191", as.Date(NA))
+  expect_type(r$fiscal_year_end, "integer")
+  expect_type(r$fiscal_year_end_inferred, "logical")
+  expect_type(r$calendar_year, "integer")
+  expect_s3_class(r$period_end, "Date")
+})
+
+test_that("cog_explain() reports the fiscal periods and the rows without one (#84)", {
+  skip_if_no_corpus()
+  explain <- function(...) {
+    r <- cog_spending("121011212191", 2020L, "Police", ...)
+    paste(cli::cli_fmt(cog_explain(r)), collapse = " ")
+  }
+  expect_match(explain(fiscal_period = TRUE), "Fiscal periods: .*0 row\\(s\\) without a period")
+  expect_no_match(explain(), "Fiscal periods")
+})

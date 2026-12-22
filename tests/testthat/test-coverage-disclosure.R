@@ -113,12 +113,12 @@ test_that("multi-government aggregates disclose reporting coverage on every resu
 
 test_that("n_units_collected separates sampling from real zeros, category-scoped (uscogdata#36)", {
   # The motivating case from the issue: Wisconsin cities, category = "Police".
-  # FY2012 is a complete census year -- collection is not partial -- yet a
+  # FY2012 is a census year, and 597 of the 608 cities were collected, yet a
   # category-conditional n_units_reporting alone reads like a sampling gap.
   # n_units_collected must diverge from n_units_reporting here, unlike the
-  # category = NULL cases above, because most of the FY2012 gap is cities
-  # that contract policing to the county sheriff (collected, real zero), not
-  # cities Census never surveyed.
+  # category = NULL cases above: of the 123 cities with no Police rows in
+  # FY2012, 112 were collected and 11 were not. The counters do not say why a
+  # collected city has no Police rows.
   wi <- cog_gov_search(name = NULL, state = "WI", type = "city")
   roll <- suppressMessages(cog_geographic_rollup(
     govids = list(city = wi$canonical_govid), category = "Police",

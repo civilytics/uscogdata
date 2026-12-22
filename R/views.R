@@ -32,6 +32,8 @@
   "45-ig_annotated_harmonized.sql"
 )
 
+# Views over tables a corpus may not publish.
+#
 # The representation contract (cog_pipeline#64): two parquet tables that say
 # what an ABSENT cell means in a given year. Gated on manifest PRESENCE, not
 # on schema_version, because the sparsification that introduced them did not
@@ -40,15 +42,18 @@
 # Keying off the version number would therefore register a view over a file
 # that does not exist and fail at CREATE VIEW time on exactly the corpora this
 # check exists to tolerate.
-.representation_view_files <- c(
+.optional_table_view_files <- c(
   "36-representation.sql" = "representation.parquet",
-  "37-code_set.sql"       = "code_set.parquet"
+  "37-code_set.sql"       = "code_set.parquet",
+  # Published from 2026-12-14, also without a version bump (#111).
+  "38-carry_forward.sql"        = "carry_forward.parquet",
+  "39-fiscal_year_end_fill.sql" = "fiscal_year_end_fill.parquet"
 )
 
 # Cash and security holdings (uscogdata#25). 46- selects
 # `c.balance_subtype`, a column that arrived with cog_pipeline #76/#77 and
 # WITHOUT a schema_version bump -- so neither existing gate applies:
-# .harmonization_view_files keys on schema_version, .representation_view_files
+# .harmonization_view_files keys on schema_version, .optional_table_view_files
 # on the presence of a FILE. Here the discriminator is a COLUMN on a table
 # that exists either way. CREATE VIEW resolves its source schema eagerly, so
 # on an older corpus 46- would fail at registration with "Binder Error:
@@ -154,8 +159,8 @@
   for (f in files) {
     base <- basename(f)
     if (base %in% .harmonization_view_files && schema_version < 5L) next
-    if (base %in% names(.representation_view_files) &&
-        !.corpus_has_table(manifest, .representation_view_files[[base]])) next
+    if (base %in% names(.optional_table_view_files) &&
+        !.corpus_has_table(manifest, .optional_table_view_files[[base]])) next
     if (base %in% .balance_view_files && !.corpus_has_balance_subtype(con)) next
     sql <- paste(readLines(f, warn = FALSE), collapse = "\n")
     sql <- .render_view_sql(sql, url, manifest, meta_url = meta_url)

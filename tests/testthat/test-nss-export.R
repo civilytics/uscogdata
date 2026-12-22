@@ -266,3 +266,22 @@ test_that("the measure descriptions say primary (own-service), never direct", {
   expect_true(all(grepl("payments to other governments", mea$description,
                         fixed = TRUE)))
 })
+
+test_that("the export stops when the corpus lacks a common-function category (#102)", {
+  skip_if_no_corpus()
+  known <- cog_categories()
+  local_mocked_bindings(
+    cog_categories = function(...) known[!known$category %in% "Libraries", ]
+  )
+  expect_error(cog_nss_observations(2020, types = 0), "Libraries",
+               class = "uscogdata_nss_unknown_category")
+})
+
+test_that("a government that reports none of a common function is still exported (#102)", {
+  skip_if_no_corpus()
+  # Not reporting a category the corpus defines is a missing row, not an unknown name.
+  obs <- fixture_obs()
+  common <- unique(obs$unit_id[obs$measure == "exp_common_functions"])
+  libraries <- unique(obs$unit_id[obs$measure == "exp_libraries"])
+  expect_gt(length(setdiff(common, libraries)), 0L)
+})

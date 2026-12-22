@@ -231,13 +231,23 @@
 #'   `provenance$transformations$fiscal_period`. Defaults to `FALSE`, which
 #'   returns exactly the columns and provenance this verb returned before the
 #'   argument existed.
+#' @param carry_forward If `TRUE`, add two columns saying how much of each
+#'   amount is an earlier year's figure that Census carried forward to fill a
+#'   missing filing: `carried_forward` (`TRUE` where no part of the amount is
+#'   from the survey year) and `share_earlier_years` (earlier years' share of
+#'   the nominal amount, `NA` where the amount is 0). Both are `NA`, meaning
+#'   unknown, for every survey year the corpus does not mark. It marks 2023 and
+#'   2024, where about a fifth of rows are carried forward. Whatever this
+#'   argument is, `notes` says so on each affected row and
+#'   `provenance$carry_forward` counts them.
 #' @return Tibble with columns `year`, `canonical_govid`, `gov_name`,
 #'   `spend_subtype`, `category`, `amt_nominal`, optional `amt_real`,
 #'   optional `amt_per_capita_nominal`, optional `amt_per_capita_real`,
 #'   optional `pop_source`, `codes_included`, `aggregate_fallback`, `notes`,
 #'   `value_source` when `complete = TRUE`, and `fiscal_year_end`,
 #'   `fiscal_year_end_inferred`, `period_start`, `period_end` and
-#'   `calendar_year` when `fiscal_period = TRUE`.
+#'   `calendar_year` when `fiscal_period = TRUE`, and `carried_forward` and
+#'   `share_earlier_years` when `carry_forward = TRUE`.
 #'   Carries a `provenance` attribute matching `inst/schemas/provenance-v1.json`,
 #'   whose `completion` block reports `applied`, `rows_filled`, and the
 #'   per-year `absence_means` rule that was applied. When `limit` is set,
@@ -251,7 +261,8 @@ cog_spending <- function(govid = NULL, years, category = NULL,
                          basis = c("harmonized", "raw"), recipe = NULL,
                          expenditure_concept = c("primary", "direct", "total"),
                          complete = FALSE, limit = NULL, offset = NULL,
-                         state = NULL, type = NULL, fiscal_period = FALSE) {
+                         state = NULL, type = NULL, fiscal_period = FALSE,
+                         carry_forward = FALSE) {
   # flow_prefixes no longer classifies rows (crosswalk subtype membership
   # does, per expenditure_concept) -- it only scopes the recipe-suggestion
   # machinery to this verb's recipe families (see R/suggestions.R; the
@@ -275,7 +286,8 @@ cog_spending <- function(govid = NULL, years, category = NULL,
     offset        = offset,
     state         = state,
     type          = type,
-    fiscal_period = fiscal_period
+    fiscal_period = fiscal_period,
+    carry_forward = carry_forward
   )
 }
 
@@ -304,7 +316,8 @@ cog_spending <- function(govid = NULL, years, category = NULL,
                            expenditure_concept = c("primary", "direct", "total"),
                            revenue_concept = c("general", "total"),
                            complete = FALSE, limit = NULL, offset = NULL,
-                           state = NULL, type = NULL, fiscal_period = FALSE) {
+                           state = NULL, type = NULL, fiscal_period = FALSE,
+                           carry_forward = FALSE) {
   basis_explicit <- length(basis) == 1L
   basis <- match.arg(basis, c("harmonized", "raw"))
   # match.arg() itself throws a base `simpleError`, not an rlang-classed
@@ -397,7 +410,8 @@ cog_spending <- function(govid = NULL, years, category = NULL,
     )
   }
 
-  .validate_fiscal_period_arg(fiscal_period)
+  .validate_flag_arg(fiscal_period, "fiscal_period")
+  .validate_flag_arg(carry_forward, "carry_forward")
   complete <- isTRUE(complete)
   if (complete && !is.null(recipe)) {
     .abort_complete_unsupported(
@@ -597,11 +611,14 @@ cog_spending <- function(govid = NULL, years, category = NULL,
     isTRUE(any(direct_suppressed))
   }
 
-  result$notes <- .notes_column(result, direct_suppressed_info$notes)
+  carried <- .carry_forward_for(result, con)
+  result$notes <- .notes_column(result, direct_suppressed_info$notes,
+                                .carry_forward_notes(carried))
 
   # Appended last, after every other column, so the opt-in columns never move
   # an existing one; FALSE (the default) leaves the result untouched.
   if (fiscal_period) result <- .attach_fiscal_period(result, con)
+  if (carry_forward) result <- .attach_carry_forward(result, carried)
 
   # Determine expenditure_concept_note: only non-empty for "total", explains
   # how the IG leg was assembled from legacy-era aggregates. When the Direct
@@ -671,6 +688,7 @@ cog_spending <- function(govid = NULL, years, category = NULL,
     prov$transformations$fiscal_period <- .fiscal_period_provenance(result)
   }
   if (!is.null(adjust_to_year)) prov$transformations$real_dollars <- real_dollars
+  prov$carry_forward <- .carry_forward_provenance(carried)
   attr(result, "provenance") <- prov
   attr(result, ".popyear_range") <- NULL
   # Attached here, after every downstream transform (per_capita/real-dollar
@@ -1114,10 +1132,11 @@ cog_spending <- function(govid = NULL, years, category = NULL,
 }
 
 #' @noRd
-.notes_column <- function(result, direct_suppressed_notes = NULL) {
+.notes_column <- function(result, direct_suppressed_notes = NULL,
+                          carry_forward_notes = NULL) {
   n <- nrow(result)
   if (n == 0L) return(character(0))
-  parts <- vector("list", 3L)
+  parts <- vector("list", 4L)
   agg <- result[["aggregate_fallback"]]
   parts[[1]] <- if (!is.null(agg)) {
     ifelse(agg %in% TRUE,
@@ -1134,11 +1153,8 @@ cog_spending <- function(govid = NULL, years, category = NULL,
   } else {
     rep(NA_character_, n)
   }
-  parts[[3]] <- if (!is.null(direct_suppressed_notes)) {
-    direct_suppressed_notes
-  } else {
-    rep(NA_character_, n)
-  }
+  parts[[3]] <- direct_suppressed_notes %||% rep(NA_character_, n)
+  parts[[4]] <- carry_forward_notes %||% rep(NA_character_, n)
   out <- character(n)
   for (i in seq_len(n)) {
     pieces <- vapply(parts, `[[`, character(1), i)

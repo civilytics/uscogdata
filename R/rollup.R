@@ -3,8 +3,8 @@
 #' Aggregate spending across state/county/city layers for a place
 #'
 #' Wraps [cog_spending()], tags each row with its layer, and attaches a
-#' human-readable `scope_note` documenting geographic-scope caveats (e.g.
-#' "county totals include areas outside the listed city"). Useful for
+#' human-readable `scope_note` saying whose spending the row is and which
+#' governments in the same area it leaves out. Useful for
 #' "place portraits" that compare a city to the surrounding county and
 #' containing state on one set of axes.
 #'
@@ -16,7 +16,8 @@
 #' by design — see `vignette('population-denominators')`.
 #'
 #' @param govids Named list with any non-empty subset of elements named
-#'   `state`, `county`, `city`. Each element is a character vector of
+#'   `state`, `county`, `city`. Towns, townships and villages go in `city`,
+#'   the one municipal layer. Each element is a character vector of
 #'   `canonical_govid` values. At least one layer required.
 #' @param category Single category name or character vector (passed through
 #'   to [cog_spending()]), or the reserved `"All Categories"` for one summed
@@ -86,7 +87,7 @@
 #' participation among collected units.
 #'
 #' In FY2022, a census year, 393 of Georgia's 567 cities report
-#' `category = "Police"`. Of the other 174, 32 were not collected and 142 were
+#' `category = "Police"` (corpus build of 2026-10-26). Of the other 174, 32 were not collected and 142 were
 #' collected with no Police rows. A city that contracts with the county sheriff
 #' lands in the second group only when it reports no direct Police spending, for
 #' example when it files the payment as intergovernmental expenditure; the
@@ -147,6 +148,8 @@ cog_geographic_rollup <- function(govids, category, years,
   r <- .reorder_rollup_cols(r)
 
   prov <- attr(r, "provenance")
+  prov$carry_forward <- .carry_forward_provenance(
+    .carry_forward_for(r, .ensure_session()))
   prov$verb   <- "cog_geographic_rollup"
   prov$call   <- paste(deparse(call), collapse = " ")
   prov$layers <- layer_names
@@ -197,12 +200,24 @@ cog_geographic_rollup <- function(govids, category, years,
   invisible(TRUE)
 }
 
+#' The note for each layer. Worded for what the layer is, whatever else the
+#' caller listed: `city` also carries towns and villages, and a caller may pass
+#' every municipality in a county (#89).
 #' @noRd
 .rollup_scope_note <- function(layer) {
   dplyr::case_when(
-    layer == "state"  ~ "state total; not limited to geography served by listed city/county",
-    layer == "county" ~ "county totals include areas outside the listed city",
-    layer == "city"   ~ "city proper only; excludes special districts in the same county",
+    layer == "state"  ~ paste(
+      "the state government's own spending, statewide;",
+      "local governments are not included"
+    ),
+    layer == "county" ~ paste(
+      "the county government's own spending; municipalities, special districts",
+      "and school districts in the county are not included"
+    ),
+    layer == "city"   ~ paste(
+      "the municipality's own spending (city, town, township or village);",
+      "special districts and school districts in the same area are not included"
+    ),
     TRUE ~ NA_character_
   )
 }

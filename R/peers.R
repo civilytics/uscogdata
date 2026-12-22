@@ -266,7 +266,7 @@ cog_find_peers <- function(target_govid,
 #' participation among collected units.
 #'
 #' In FY2022, a census year, 393 of Georgia's 567 cities report
-#' `category = "Police"`. Of the other 174, 32 were not collected and 142 were
+#' `category = "Police"` (corpus build of 2026-10-26). Of the other 174, 32 were not collected and 142 were
 #' collected with no Police rows. A city that contracts with the county sheriff
 #' lands in the second group only when it reports no direct Police spending, for
 #' example when it files the payment as intergovernmental expenditure; the
@@ -331,6 +331,9 @@ cog_peer_compare <- function(target_govid, peers, category, years,
   out$cohort_year <- cohort_year
 
   prov <- attr(r, "provenance") %||% list()
+  # Over the governments' own rows, not the quantile rows added below them.
+  prov$carry_forward <- .carry_forward_provenance(
+    .carry_forward_for(r, .ensure_session()))
   prov$verb        <- "cog_peer_compare"
   prov$call        <- paste(deparse(call), collapse = " ")
   prov$peer_count  <- length(peer_govids)

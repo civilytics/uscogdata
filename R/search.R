@@ -208,7 +208,7 @@ cog_gov_search <- function(name = NULL, state = NULL, type = NULL,
       (is.character(type) && length(type) == 1L && grepl("^[0-9]+$", type))) {
     n <- as.integer(type)
     if (!n %in% 0:3) {
-      cli::cli_abort("type must be 0, 1, 2, or 3 (v0.1 scope).")
+      cli::cli_abort("type must be 0, 1, 2, or 3 (state, county, city, township).")
     }
     return(n)
   }
