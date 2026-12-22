@@ -71,7 +71,8 @@ test_that("remote manifest fetch does not poison cache when response is HTML", {
   on.exit(uscogdata:::cog_close(), add = TRUE)
 
   tmp_cache <- withr::local_tempdir()
-  cache_path <- file.path(tmp_cache, "manifest.json")
+  cache_path <- .manifest_cache_path(
+    "https://invalid.localhost.uscogdata.test/", tmp_cache)
 
   # Pretend the cache already exists with stale-but-fresh-by-mtime HTML
   # (simulating a previous poisoned write from the old behavior). When the
@@ -99,7 +100,7 @@ test_that("remote manifest fetch does not poison cache when response is HTML", {
 
   # Atomic write contract: no stray tmp files left behind in cache_dir.
   expect_length(
-    list.files(tmp_cache, pattern = "manifest\\.json\\.tmp"),
+    list.files(tmp_cache, pattern = "\\.tmp"),
     0L
   )
 })
@@ -186,9 +187,9 @@ test_that("the recorded manifest hash is the hash of the served body (uscogdata#
   want <- digest::digest(served, algo = "sha256", serialize = FALSE)
   expect_equal(uscogdata:::.uscogdata_env$manifest_sha256, want)
   # The cache holds the served bytes exactly, so hashing it gives the same hash.
-  expect_identical(readBin(file.path(cache, "manifest.json"), "raw", 1000L), served)
-  expect_equal(digest::digest(file.path(cache, "manifest.json"), algo = "sha256",
-                              file = TRUE), want)
+  cached <- .manifest_cache_path("https://corpus.test/", cache)
+  expect_identical(readBin(cached, "raw", 1000L), served)
+  expect_equal(digest::digest(cached, algo = "sha256", file = TRUE), want)
 
   # A fresh cache read records the same hash.
   assign("manifest_sha256", NULL, envir = uscogdata:::.uscogdata_env)
@@ -206,4 +207,19 @@ test_that("a local corpus records the hash of its manifest file (uscogdata#96)",
   expect_equal(uscogdata:::.uscogdata_env$manifest_sha256,
                digest::digest(file.path(path, "manifest.json"),
                               algo = "sha256", file = TRUE))
+})
+
+test_that("two corpora in one cache directory each get their own manifest", {
+  local_mocked_bindings(
+    req_perform = function(req, ...) httr2::response(
+      status_code = 200L,
+      body = charToRaw(sprintf('{"schema_version": 7, "from": "%s"}', req$url))),
+    .package = "httr2"
+  )
+  withr::defer(cog_close())
+  cache <- withr::local_tempdir()
+  .fetch_or_cache_manifest("https://a.test/", cache)
+  # Within the cache's lifetime, so a shared file would answer for both.
+  b <- .fetch_or_cache_manifest("https://b.test/", cache)
+  expect_equal(b$from, "https://b.test/manifest.json")
 })

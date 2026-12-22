@@ -33,7 +33,17 @@ truncated download was reported as `"downloaded"`. A file that does not match st
 mirror with an error of class `uscogdata_mirror_failed` that names it; running
 `cog_mirror()` again skips the files already verified (#83, #91).
 A refresh to a newer corpus that stops partway leaves the mirror without a
-`manifest.json`, so a mix of two builds cannot be read.
+`manifest.json`, so a mix of two builds cannot be read. A reference doc that cannot be
+copied now gives a warning that names it, and never replaces a good copy with part of one.
+
+## Each corpus build has its own cache
+
+The manifest and metadata tables of every remote corpus shared one set of cached files.
+Switching `USCOGDATA_URL` within the manifest's cache time could return the other corpus's
+manifest, and a second R session on another build could replace the tables a running
+session was reading. Each URL now has its own cached manifest and each build its own
+tables. A cache path with an apostrophe in it no longer stops the corpus from opening.
+Files cached by earlier versions are not reused and can be deleted.
 
 ## Text in a message is printed, never evaluated
 

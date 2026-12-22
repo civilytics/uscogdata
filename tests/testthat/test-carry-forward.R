@@ -108,6 +108,21 @@ test_that("rollups and peer comparisons pass the note on", {
   })
 })
 
+test_that("a rollup that drops no rows looks the markers up once", {
+  skip_if_no_corpus()
+  with_estimate_tables_corpus({
+    real <- .carry_forward_for
+    n <- 0L
+    local_mocked_bindings(.carry_forward_for = function(...) {
+      n <<- n + 1L
+      real(...)
+    })
+    roll <- cog_geographic_rollup(list(county = broward), "Police", 2023L)
+    expect_equal(n, 1L)
+    expect_equal(attr(roll, "provenance")$carry_forward$rows_carried_forward, 1L)
+  })
+})
+
 test_that("rollup and peer counts cover only the rows returned", {
   skip_if_no_corpus()
   # Broward has no 1999 rows, so a balanced panel over 1999 and 2023 is empty.

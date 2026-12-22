@@ -31,7 +31,9 @@
   shas <- vapply(entries, function(e) e$sha256 %||% NA_character_, character(1))
   if (anyNA(shas)) return(url)
 
-  base <- file.path(cache_dir, "corpus")
+  # One folder per build, so a session on another corpus never replaces a table
+  # this one is reading.
+  base <- file.path(cache_dir, "corpus", .cache_key(shas))
   for (e in entries) {
     problem <- .cache_one_table(paste0(url, e$path), file.path(base, e$path),
                                 e$sha256, fetch)
@@ -43,6 +45,13 @@
     }
   }
   paste0(normalizePath(base, winslash = "/"), "/")
+}
+
+#' A short, stable file or folder name for `x`.
+#' @noRd
+.cache_key <- function(x) {
+  substr(digest::digest(paste(x, collapse = "\n"), algo = "sha256",
+                        serialize = FALSE), 1L, 16L)
 }
 
 #' Make `dest` a verified copy of `src`. Returns NULL on success, or a

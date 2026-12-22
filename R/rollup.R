@@ -16,9 +16,11 @@
 #' by design — see `vignette('population-denominators')`.
 #'
 #' @param govids Named list with any non-empty subset of elements named
-#'   `state`, `county`, `city`. Towns, townships and villages go in `city`,
-#'   the one municipal layer. Each element is a character vector of
-#'   `canonical_govid` values. At least one layer required.
+#'   `state`, `county`, `city`. Cities, villages, towns and townships all go in
+#'   `city`. [cog_gov_search()] lists them under two types, `"city"` and
+#'   `"township"`, so search both to list every municipality in a county. Each
+#'   element is a character vector of `canonical_govid` values. At least one
+#'   layer required.
 #' @param category Single category name or character vector (passed through
 #'   to [cog_spending()]), or the reserved `"All Categories"` for one summed
 #'   row per `(year, canonical_govid, subtype)` covering every category in the
@@ -129,8 +131,10 @@ cog_geographic_rollup <- function(govids, category, years,
 
   r <- cog_spending(all_govids, years, category, per_capita, adjust_to_year,
                     expenditure_concept = expenditure_concept)
+  n_queried <- nrow(r)
   r <- dplyr::left_join(r, layer_map, by = "canonical_govid",
                         relationship = "many-to-many")
+  n_joined <- nrow(r)
   r$scope_note <- .rollup_scope_note(r$layer)
 
   if (identical(coverage, "consistent")) {
@@ -148,8 +152,11 @@ cog_geographic_rollup <- function(govids, category, years,
   r <- .reorder_rollup_cols(r)
 
   prov <- attr(r, "provenance")
-  prov$carry_forward <- .carry_forward_provenance(
-    .carry_forward_for(r, .ensure_session()))
+  # A government listed in two layers adds rows; the filters above drop them.
+  if (n_joined != n_queried || nrow(r) != n_joined) {
+    prov$carry_forward <- .carry_forward_provenance(
+      .carry_forward_for(r, .ensure_session()))
+  }
   prov$verb   <- "cog_geographic_rollup"
   prov$call   <- paste(deparse(call), collapse = " ")
   prov$layers <- layer_names
@@ -211,8 +218,9 @@ cog_geographic_rollup <- function(govids, category, years,
       "local governments are not included"
     ),
     layer == "county" ~ paste(
-      "the county government's own spending; municipalities, special districts",
-      "and school districts in the county are not included"
+      "the county government's own spending, for the whole county;",
+      "municipalities, special districts and school districts in it are not",
+      "included"
     ),
     layer == "city"   ~ paste(
       "the municipality's own spending (city, town, township or village);",

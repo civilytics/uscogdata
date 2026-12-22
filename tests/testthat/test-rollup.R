@@ -61,6 +61,7 @@ test_that("scope notes hold for towns and for a county's whole territory (#89)",
   notes <- .rollup_scope_note(c("state", "county", "city"))
   expect_false(anyNA(notes))
   expect_false(any(grepl("city proper|listed cit", notes)))
+  expect_match(notes[2], "for the whole county")
   expect_match(notes[2:3], "special districts and school districts", all = TRUE)
 })
 

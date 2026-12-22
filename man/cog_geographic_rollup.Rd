@@ -16,9 +16,11 @@ cog_geographic_rollup(
 }
 \arguments{
 \item{govids}{Named list with any non-empty subset of elements named
-\code{state}, \code{county}, \code{city}. Towns, townships and villages go in \code{city},
-the one municipal layer. Each element is a character vector of
-\code{canonical_govid} values. At least one layer required.}
+\code{state}, \code{county}, \code{city}. Cities, villages, towns and townships all go in
+\code{city}. \code{\link[=cog_gov_search]{cog_gov_search()}} lists them under two types, \code{"city"} and
+\code{"township"}, so search both to list every municipality in a county. Each
+element is a character vector of \code{canonical_govid} values. At least one
+layer required.}
 
 \item{category}{Single category name or character vector (passed through
 to \code{\link[=cog_spending]{cog_spending()}}), or the reserved \code{"All Categories"} for one summed

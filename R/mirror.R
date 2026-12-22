@@ -8,8 +8,10 @@
 #' skipped unless `overwrite = TRUE`. Every file listed in the manifest is
 #' checked against its SHA-256 before it is moved into place: a truncated or
 #' altered file stops the mirror with an error of class
-#' `uscogdata_mirror_failed` that names it. (A manifest entry with no SHA-256
-#' is copied unchecked; the published corpus has none.) When a refresh to a
+#' `uscogdata_mirror_failed` that names it. The published corpus records a
+#' SHA-256 for every data file; a file listed without one is copied unchecked.
+#' The reference docs are not in the manifest, so they are not checked, and one
+#' that cannot be copied gives a warning that names it. When a refresh to a
 #' newer corpus stops partway, the mirror has no `manifest.json` and cannot be
 #' opened until `cog_mirror()` finishes. The resulting directory can be
 #' pointed at via `options(uscogdata.url = paste0(dest, "/"))` for offline
@@ -68,7 +70,7 @@ cog_mirror <- function(dest,
   }
   .write_manifest_local(manifest, manifest_path)
   if ("docs" %in% include) {
-    .mirror_docs(url, dest, is_local, overwrite)
+    .mirror_docs(url, dest, is_local)
   }
   if (!is.null(pb)) cli::cli_progress_done()
   invisible(dplyr::bind_rows(results))
@@ -152,23 +154,21 @@ cog_mirror <- function(dest,
 }
 
 #' @noRd
-.mirror_docs <- function(url, dest, is_local, overwrite) {
+.mirror_docs <- function(url, dest, is_local) {
   docs <- c("README.md", "data_dictionary.md",
             "series_breaks.md", "reader-specification.md")
-  for (doc in docs) {
-    src  <- paste0(url, "docs/", doc)
-    dst  <- file.path(dest, "docs", doc)
-    .ensure_parent_dir(dst)
-    if (isTRUE(is_local)) {
-      if (file.exists(src)) file.copy(src, dst, overwrite = TRUE)
-      # silently skip missing optional docs in local fixtures
-      next
-    }
-    try({
-      resp <- httr2::request(src) |>
-        httr2::req_error(is_error = function(r) httr2::resp_status(r) >= 400) |>
-        httr2::req_perform()
-      writeBin(httr2::resp_body_raw(resp), dst)
-    }, silent = TRUE)
+  fetch <- if (isTRUE(is_local)) .copy_to_file else .fetch_to_file
+  # The manifest records no sha256 for these, so they are moved into place
+  # unchecked, but never half-written.
+  problems <- unlist(lapply(docs, function(doc) {
+    .fetch_verified(paste0(url, "docs/", doc), file.path(dest, "docs", doc),
+                    NULL, fetch)
+  }))
+  if (length(problems) > 0L) {
+    cli::cli_warn(c(
+      "Some reference docs were not mirrored. The data files are complete.",
+      stats::setNames(.cli_literal(problems), rep("x", length(problems)))
+    ), class = "uscogdata_mirror_docs_incomplete")
   }
+  invisible(NULL)
 }

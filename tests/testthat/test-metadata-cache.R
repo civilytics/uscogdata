@@ -47,7 +47,7 @@ test_that("remote metadata tables are cached and verified (#64)", {
   expect_match(base, "/$")
   expect_equal(f$n, length(m$files$metadata))
   for (e in m$files$metadata) {
-    p <- file.path(cd, "corpus", e$path)
+    p <- file.path(base, e$path)
     expect_true(file.exists(p), info = e$path)
     expect_equal(digest::digest(p, algo = "sha256", file = TRUE), e$sha256)
   }
@@ -63,11 +63,11 @@ test_that("a cached file that no longer matches the manifest is fetched again (#
   cd <- withr::local_tempdir()
   m <- fixture_manifest()
   f <- counting_fetch()
-  .cache_metadata_tables(fake_remote, m, cd, fetch = f$fetch)
-  writeLines("stale", file.path(cd, "corpus", m$files$metadata[[1]]$path))
+  base <- .cache_metadata_tables(fake_remote, m, cd, fetch = f$fetch)
+  writeLines("stale", file.path(base, m$files$metadata[[1]]$path))
   .cache_metadata_tables(fake_remote, m, cd, fetch = f$fetch)
   expect_equal(f$n, length(m$files$metadata) + 1L)
-  p <- file.path(cd, "corpus", m$files$metadata[[1]]$path)
+  p <- file.path(base, m$files$metadata[[1]]$path)
   expect_equal(digest::digest(p, algo = "sha256", file = TRUE),
                m$files$metadata[[1]]$sha256)
 })
@@ -129,4 +129,53 @@ test_that("views read metadata from the cache and partitions from the corpus (#6
   expect_match(sql_of("long"), fixture_corpus_path(), fixed = TRUE)
   n <- DBI::dbGetQuery(con, "SELECT COUNT(*) AS n FROM spending_long")$n
   expect_gt(n, 0)
+})
+
+test_that("another corpus build never replaces the tables a session is reading", {
+  skip_if_no_corpus()
+  cd <- withr::local_tempdir()
+  m <- fixture_manifest()
+  f <- counting_fetch()
+  base <- .cache_metadata_tables(fake_remote, m, cd, fetch = f$fetch)
+
+  other <- m
+  other_file <- withr::local_tempfile(lines = "a table from another build")
+  other$files$metadata <- other$files$metadata[1]
+  other$files$metadata[[1]]$sha256 <-
+    digest::digest(other_file, algo = "sha256", file = TRUE)
+  other_base <- .cache_metadata_tables(
+    fake_remote, other, cd,
+    fetch = function(src, dest) file.copy(other_file, dest))
+
+  expect_false(identical(other_base, base))
+  first <- m$files$metadata[[1]]
+  expect_equal(digest::digest(file.path(base, first$path), algo = "sha256",
+                              file = TRUE), first$sha256)
+})
+
+test_that("an apostrophe in the cache path does not break the views", {
+  skip_if_no_corpus()
+  cd <- file.path(withr::local_tempdir(), "O'Brien")
+  dir.create(cd)
+  m <- fixture_manifest()
+  meta <- .cache_metadata_tables(fake_remote, m, cd,
+                                 fetch = counting_fetch()$fetch)
+  con <- DBI::dbConnect(duckdb::duckdb())
+  on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
+  .register_views(con, paste0(fixture_corpus_path(), "/"), m, meta_url = meta)
+  expect_gt(DBI::dbGetQuery(
+    con, "SELECT COUNT(*) AS n FROM summary_categories")$n, 0)
+})
+
+test_that("cog_open() reads metadata tables from where the cache put them", {
+  skip_if_no_corpus()
+  copy <- withr::local_tempdir()
+  file.copy(file.path(fixture_corpus_path(), "data"), copy, recursive = TRUE)
+  copy <- paste0(normalizePath(copy, winslash = "/"), "/")
+  local_mocked_bindings(.cache_metadata_tables = function(...) copy)
+  cog_close()
+  withr::defer(cog_close())
+  sql <- DBI::dbGetQuery(cog_open(),
+    "SELECT sql FROM duckdb_views() WHERE view_name = 'summary_categories'")$sql
+  expect_match(sql, copy, fixed = TRUE)
 })

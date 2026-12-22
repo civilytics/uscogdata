@@ -71,8 +71,6 @@ test_that("cog_mirror(include = 'docs') copies the fixture's four docs (#73)", {
   tmp <- tempfile("uscogmirror_"); dir.create(tmp)
   on.exit(unlink(tmp, recursive = TRUE))
 
-  # .mirror_docs() skips a missing local doc without a message, so this is
-  # the only thing that notices when the fixture loses its docs/.
   cog_mirror(tmp, include = "docs", progress = FALSE)
   for (doc in c("README.md", "data_dictionary.md",
                 "series_breaks.md", "reader-specification.md")) {
@@ -151,4 +149,20 @@ test_that("a failed copy of the same build keeps the mirror readable", {
     cog_mirror(dest, include = "metadata", progress = FALSE, overwrite = TRUE),
     "disk full", class = "uscogdata_mirror_failed")
   expect_true(file.exists(file.path(dest, "manifest.json")))
+})
+
+test_that("a reference doc that cannot be copied is named, and the old copy is kept", {
+  skip_if_no_corpus()
+  dest <- withr::local_tempdir()
+  cog_mirror(dest, include = "docs", progress = FALSE)
+  before <- readLines(file.path(dest, "docs", "README.md"))
+  partial_write <- function(src, dest) {
+    writeLines("half a file", dest)
+    stop("disk full")
+  }
+  local_mocked_bindings(.copy_to_file = partial_write)
+  w <- expect_warning(cog_mirror(dest, include = "docs", progress = FALSE),
+                      class = "uscogdata_mirror_docs_incomplete")
+  expect_match(conditionMessage(w), "README.md: disk full", fixed = TRUE)
+  expect_identical(readLines(file.path(dest, "docs", "README.md")), before)
 })
