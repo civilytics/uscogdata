@@ -118,7 +118,7 @@ cog_open <- function(url = .resolve_url(),
     more <- if (n > 5L) sprintf(" (+%d more)", n - 5L) else ""
     cli::cli_inform(c(
       i = sprintf("%d govid%s not found in the corpus: %s%s",
-                  n, if (n == 1L) "" else "s", shown, more),
+                  n, if (n == 1L) "" else "s", .cli_literal(shown), more),
       i = "Common causes: typo, pre-2017 PID that isn't bridged, or a scope-excluded type (4=special district, 5=school district).",
       i = "Resolve canonical names with cog_gov_search() first."
     ))

@@ -482,6 +482,6 @@
   }, character(1))
   cli::cli_inform(c(
     i = "Incomplete coverage for the requested years; a harmonization recipe may fill it:",
-    stats::setNames(bullets, rep("*", length(bullets)))
+    stats::setNames(.cli_literal(bullets), rep("*", length(bullets)))
   ))
 }

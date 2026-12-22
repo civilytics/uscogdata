@@ -119,7 +119,7 @@ cog_explain <- function(result, format = c("print", "list")) {
   if (length(codes) == 0L) {
     cli::cli_alert_info("No item codes matched.")
   } else {
-    cli::cli_ul(codes)
+    cli::cli_ul(.cli_literal(codes))
   }
 
   if (isTRUE(prov$aggregate_fallback$applied)) {
@@ -145,7 +145,7 @@ cog_explain <- function(result, format = c("print", "list")) {
       sprintf("%s (%s, %s-%s, weight=%s)", x$component_code, x$gov_type_scope,
               x$year_min, x$year_max, x$weight)
     }, character(1))
-    cli::cli_ul(comp_lines)
+    cli::cli_ul(.cli_literal(comp_lines))
   }
 
   if (length(prov$suggestions) > 0L) {
@@ -161,7 +161,7 @@ cog_explain <- function(result, format = c("print", "list")) {
       }
       line
     }, character(1))
-    cli::cli_ul(sugg_lines)
+    cli::cli_ul(.cli_literal(sugg_lines))
   }
 
   if (!is.null(prov$coverage) && nrow(prov$coverage) > 0L) {
@@ -221,7 +221,7 @@ cog_explain <- function(result, format = c("print", "list")) {
 
   if (length(prov$series_break_refs) > 0L) {
     cli::cli_h2("Series breaks")
-    cli::cli_ul(.series_break_story_lines(prov$series_break_refs))
+    cli::cli_ul(.cli_literal(.series_break_story_lines(prov$series_break_refs)))
   }
 
   # Kept in a section of its own: these qualify the whole result, so folding
@@ -229,7 +229,7 @@ cog_explain <- function(result, format = c("print", "list")) {
   # caveat about one series.
   if (length(prov$corpus_break_refs) > 0L) {
     cli::cli_h2("Corpus-wide caveats")
-    cli::cli_ul(.series_break_story_lines(prov$corpus_break_refs))
+    cli::cli_ul(.cli_literal(.series_break_story_lines(prov$corpus_break_refs)))
   }
 
   # Balance results only (NULL on money-verb provenance, so they are
@@ -246,7 +246,7 @@ cog_explain <- function(result, format = c("print", "list")) {
       cli::cli_text(
         "Requested years extend beyond what these families actually cover:"
       )
-      cli::cli_ul(vapply(bc$truncated, function(s) {
+      cli::cli_ul(vapply(.cli_literal(bc$truncated), function(s) {
         w <- bc$coverage_window[[s]]
         if (length(w) == 2L) {
           sprintf("%s: covered %s-%s in this corpus", s, w[1], w[2])
