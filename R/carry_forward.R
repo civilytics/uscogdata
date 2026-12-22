@@ -75,7 +75,8 @@
   part <- !whole & cf$any_earlier %in% TRUE
   out[whole] <- "Census estimate carried forward from an earlier year"
   # Negative amounts can put the share outside 0 to 1, where a percentage
-  # would mislead.
+  # would mislead. A share of 1 here is earlier-year money beside a code filed
+  # fresh as $0.
   pct <- cf$share[part]
   usable <- !is.na(pct) & pct > 0 & pct < 1
   size <- rep("Part", length(pct))
@@ -84,6 +85,7 @@
     ifelse(pct[usable] >= 0.995, "More than 99%",
            sprintf("%.0f%%", 100 * pct[usable]))
   )
+  size[!is.na(pct) & abs(pct - 1) < 1e-9] <- "All"
   out[part] <- paste(size, "of this amount is carried forward from an earlier year")
   out
 }
@@ -97,6 +99,8 @@
 }
 
 #' The `carry_forward` provenance block, on every money and holdings result.
+#' A verb that drops rows from another verb's result rebuilds it, so the counts
+#' describe the rows returned.
 #' @noRd
 .carry_forward_provenance <- function(cf) {
   whole <- cf$carried_forward %in% TRUE

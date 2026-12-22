@@ -32,6 +32,15 @@ before moving it into place. Before, only a file already in the mirror was check
 truncated download was reported as `"downloaded"`. A file that does not match stops the
 mirror with an error of class `uscogdata_mirror_failed` that names it; running
 `cog_mirror()` again skips the files already verified (#83, #91).
+A refresh to a newer corpus that stops partway leaves the mirror without a
+`manifest.json`, so a mix of two builds cannot be read.
+
+## Text in a message is printed, never evaluated
+
+An unknown `govid` was pasted into a message template that evaluates `{...}`, so R code in
+a `govid` string would run. It is now printed as text, as are recipe hints, series-break
+advice and item codes from the corpus. A caller that passes ids from an untrusted source
+to `cog_spending()`, `cog_revenue()` or `cog_balances()` should upgrade.
 
 ## Rollup scope notes describe each row's own government
 

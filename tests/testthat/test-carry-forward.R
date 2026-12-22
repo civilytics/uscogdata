@@ -108,6 +108,25 @@ test_that("rollups and peer comparisons pass the note on", {
   })
 })
 
+test_that("rollup and peer counts cover only the rows returned", {
+  skip_if_no_corpus()
+  # Broward has no 1999 rows, so a balanced panel over 1999 and 2023 is empty.
+  with_estimate_tables_corpus({
+    total <- function(x) {
+      cf <- attr(x, "provenance")$carry_forward
+      cf$rows_carried_forward + cf$rows_partly_earlier + cf$rows_unknown
+    }
+    roll <- cog_geographic_rollup(list(county = broward), "Police",
+                                  c(1999L, 2023L), coverage = "consistent")
+    expect_equal(nrow(roll), 0L)
+    expect_equal(total(roll), 0L)
+    # The target is exempt from balancing; the peer, Georgia, is dropped.
+    peers <- cog_peer_compare(broward, "130000226087", "Police", c(1999L, 2023L),
+                              per_capita = FALSE, coverage = "consistent")
+    expect_equal(attr(peers, "provenance")$carry_forward$rows_carried_forward, 1L)
+  })
+})
+
 test_that("a corpus without the table still answers, and says the marker is missing", {
   skip_if_no_corpus()
   with_estimate_tables_corpus(tables = FALSE, {
@@ -131,14 +150,15 @@ test_that("an empty result keeps the opt-in columns' types", {
 
 test_that("the note gives a percentage only where one is meaningful", {
   notes <- .carry_forward_notes(list(
-    carried_forward = c(FALSE, FALSE, FALSE, FALSE, FALSE, NA),
-    any_earlier     = c(TRUE, TRUE, TRUE, TRUE, FALSE, NA),
+    carried_forward = c(FALSE, FALSE, FALSE, FALSE, FALSE, NA, FALSE),
+    any_earlier     = c(TRUE, TRUE, TRUE, TRUE, FALSE, NA, TRUE),
     # Netting against negative amounts can give a share above 1 or, where the
     # total is 0, none.
-    share           = c(0.001, 0.999, 1.4, NA, 0, NA)
+    # The last row is all earlier-year money beside a code filed fresh as $0.
+    share           = c(0.001, 0.999, 1.4, NA, 0, NA, 1)
   ))
   expect_equal(sub(" of this amount.*", "", notes),
-               c("Less than 1%", "More than 99%", "Part", "Part", NA, NA))
+               c("Less than 1%", "More than 99%", "Part", "Part", NA, NA, "All"))
 })
 
 test_that("carry_forward must be TRUE or FALSE", {

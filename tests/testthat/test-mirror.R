@@ -121,3 +121,34 @@ test_that("a failed download leaves the verified copy already in the mirror (#83
   )
   expect_equal(readLines(dest), "the good copy")
 })
+
+test_that("a refresh that fails partway leaves no manifest, so the mix of builds cannot be read", {
+  skip_if_no_corpus()
+  dest <- withr::local_tempdir()
+  cog_mirror(dest, include = "metadata", progress = FALSE)
+  manifest <- file.path(dest, "manifest.json")
+
+  corpus <- local_damaged_corpus("lineage_events.parquet")
+  m <- jsonlite::fromJSON(file.path(corpus, "manifest.json"), simplifyVector = FALSE)
+  m$built_at <- "2099-01-01T00:00:00Z"
+  writeLines(jsonlite::toJSON(m, auto_unbox = TRUE, null = "null"),
+             file.path(corpus, "manifest.json"))
+  unlink(file.path(dest, "data", "lineage_events.parquet"))
+  withr::local_envvar(USCOGDATA_URL = corpus)
+  uscogdata:::cog_close()
+  withr::defer(uscogdata:::cog_close())
+  expect_error(cog_mirror(dest, include = "metadata", progress = FALSE),
+               class = "uscogdata_mirror_failed")
+  expect_false(file.exists(manifest))
+})
+
+test_that("a failed copy of the same build keeps the mirror readable", {
+  skip_if_no_corpus()
+  dest <- withr::local_tempdir()
+  cog_mirror(dest, include = "metadata", progress = FALSE)
+  local_mocked_bindings(.copy_to_file = function(src, dest) stop("disk full"))
+  expect_error(
+    cog_mirror(dest, include = "metadata", progress = FALSE, overwrite = TRUE),
+    "disk full", class = "uscogdata_mirror_failed")
+  expect_true(file.exists(file.path(dest, "manifest.json")))
+})

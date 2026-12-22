@@ -8,7 +8,10 @@
 #' skipped unless `overwrite = TRUE`. Every file listed in the manifest is
 #' checked against its SHA-256 before it is moved into place: a truncated or
 #' altered file stops the mirror with an error of class
-#' `uscogdata_mirror_failed` that names it. The resulting directory can be
+#' `uscogdata_mirror_failed` that names it. (A manifest entry with no SHA-256
+#' is copied unchecked; the published corpus has none.) When a refresh to a
+#' newer corpus stops partway, the mirror has no `manifest.json` and cannot be
+#' opened until `cog_mirror()` finishes. The resulting directory can be
 #' pointed at via `options(uscogdata.url = paste0(dest, "/"))` for offline
 #' analysis.
 #'
@@ -35,7 +38,8 @@ cog_mirror <- function(dest,
   manifest <- .uscogdata_env$manifest
   is_local <- .is_local_path(url)
 
-  .write_manifest_local(manifest, file.path(dest, "manifest.json"))
+  manifest_path <- file.path(dest, "manifest.json")
+  .drop_other_manifest(manifest, manifest_path)
 
   entries <- .collect_mirror_entries(manifest, include)
   results <- vector("list", length(entries))
@@ -62,6 +66,7 @@ cog_mirror <- function(dest,
     )
     if (!is.null(pb)) cli::cli_progress_update()
   }
+  .write_manifest_local(manifest, manifest_path)
   if ("docs" %in% include) {
     .mirror_docs(url, dest, is_local, overwrite)
   }
@@ -70,11 +75,27 @@ cog_mirror <- function(dest,
 }
 
 #' @noRd
+.manifest_json <- function(manifest) {
+  as.character(jsonlite::toJSON(manifest, auto_unbox = TRUE, pretty = TRUE))
+}
+
+#' @noRd
 .write_manifest_local <- function(manifest, path) {
-  writeLines(
-    jsonlite::toJSON(manifest, auto_unbox = TRUE, pretty = TRUE),
-    path
-  )
+  writeLines(.manifest_json(manifest), path)
+}
+
+#' Remove a mirror's manifest when it describes another build.
+#'
+#' Files are replaced one at a time, so a refresh that stops partway leaves two
+#' builds side by side. Without a manifest that mix cannot be opened. The
+#' manifest of the same build stays: every file it lists is still that build's.
+#' @noRd
+.drop_other_manifest <- function(manifest, path) {
+  if (!file.exists(path)) return(invisible(NULL))
+  same <- identical(paste(readLines(path, warn = FALSE), collapse = "\n"),
+                    .manifest_json(manifest))
+  if (!same) unlink(path)
+  invisible(NULL)
 }
 
 #' @noRd

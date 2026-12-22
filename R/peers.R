@@ -331,6 +331,9 @@ cog_peer_compare <- function(target_govid, peers, category, years,
   out$cohort_year <- cohort_year
 
   prov <- attr(r, "provenance") %||% list()
+  # Over the governments' own rows, not the quantile rows added below them.
+  prov$carry_forward <- .carry_forward_provenance(
+    .carry_forward_for(r, .ensure_session()))
   prov$verb        <- "cog_peer_compare"
   prov$call        <- paste(deparse(call), collapse = " ")
   prov$peer_count  <- length(peer_govids)

@@ -148,6 +148,8 @@ cog_geographic_rollup <- function(govids, category, years,
   r <- .reorder_rollup_cols(r)
 
   prov <- attr(r, "provenance")
+  prov$carry_forward <- .carry_forward_provenance(
+    .carry_forward_for(r, .ensure_session()))
   prov$verb   <- "cog_geographic_rollup"
   prov$call   <- paste(deparse(call), collapse = " ")
   prov$layers <- layer_names
