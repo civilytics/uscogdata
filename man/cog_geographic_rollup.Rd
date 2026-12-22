@@ -16,7 +16,8 @@ cog_geographic_rollup(
 }
 \arguments{
 \item{govids}{Named list with any non-empty subset of elements named
-\code{state}, \code{county}, \code{city}. Each element is a character vector of
+\code{state}, \code{county}, \code{city}. Towns, townships and villages go in \code{city},
+the one municipal layer. Each element is a character vector of
 \code{canonical_govid} values. At least one layer required.}
 
 \item{category}{Single category name or character vector (passed through
@@ -74,8 +75,8 @@ and \code{rollup$included_govids} / \code{rollup$excluded_govids}.
 }
 \description{
 Wraps \code{\link[=cog_spending]{cog_spending()}}, tags each row with its layer, and attaches a
-human-readable \code{scope_note} documenting geographic-scope caveats (e.g.
-"county totals include areas outside the listed city"). Useful for
+human-readable \code{scope_note} saying whose spending the row is and which
+governments in the same area it leaves out. Useful for
 "place portraits" that compare a city to the surrounding county and
 containing state on one set of axes.
 }
