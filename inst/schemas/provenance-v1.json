@@ -89,6 +89,17 @@
         "absence_means": { "type": "object" }
       }
     },
+    "carry_forward": {
+      "type": "object",
+      "description": "How many result rows are Census estimates carried forward from an earlier year to fill a missing filing. Present on every cog_spending(), cog_revenue() and cog_balances() result and on the verbs built on them. The corpus marks only the survey years in `years_marked`; every other row counts in `rows_unknown`, which never means fresh.",
+      "properties": {
+        "available": { "type": "boolean", "description": "FALSE when the corpus does not publish carry_forward.parquet." },
+        "years_marked": { "type": "array", "items": { "type": "integer" } },
+        "rows_carried_forward": { "type": "integer", "description": "Rows with no part of the amount from the survey year." },
+        "rows_partly_earlier": { "type": "integer", "description": "Other rows holding some earlier-year amount." },
+        "rows_unknown": { "type": "integer" }
+      }
+    },
     "corpus_break_refs": {
       "type": "array",
       "items": { "type": "string" },

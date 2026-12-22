@@ -34,7 +34,8 @@
 #' `transformations$per_capita` records the population denominator and its
 #' year range. `coverage` and `coverage_mode` appear on multi-government
 #' results (see [cog_geographic_rollup()]). `completion` appears when
-#' `complete = TRUE`. `balance_caveats` appears on [cog_balances()] results.
+#' `complete = TRUE`. `carry_forward` counts the rows that are Census estimates
+#' carried forward from an earlier year. `balance_caveats` appears on [cog_balances()] results.
 #' @export
 cog_explain <- function(result, format = c("print", "list")) {
   format <- match.arg(format)
@@ -215,6 +216,8 @@ cog_explain <- function(result, format = c("print", "list")) {
     }
   }
 
+  .print_carry_forward(prov$carry_forward)
+
   if (length(prov$series_break_refs) > 0L) {
     cli::cli_h2("Series breaks")
     cli::cli_ul(.series_break_story_lines(prov$series_break_refs))
@@ -294,6 +297,21 @@ cog_explain <- function(result, format = c("print", "list")) {
   )
 
   invisible(NULL)
+}
+
+# Prints only when at least one row holds an earlier year's figure.
+#' @noRd
+.print_carry_forward <- function(cf) {
+  if (is.null(cf) || cf$rows_carried_forward + cf$rows_partly_earlier == 0L) {
+    return(invisible(NULL))
+  }
+  cli::cli_h2("Carried-forward estimates")
+  cli::cli_alert_warning(
+    "{cf$rows_carried_forward} row(s) are Census estimates carried forward from an earlier year; {cf$rows_partly_earlier} more are partly so."
+  )
+  cli::cli_text(
+    "The corpus marks only survey years {paste(cf$years_marked, collapse = ', ')}; for {cf$rows_unknown} row(s) here the answer is unknown. Pass {.code carry_forward = TRUE} for each row's share."
+  )
 }
 
 # One "break-story" line per referenced break_id: "SB109 (2005): <join_advice>".

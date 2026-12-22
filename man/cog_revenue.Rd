@@ -18,7 +18,8 @@ cog_revenue(
   offset = NULL,
   state = NULL,
   type = NULL,
-  fiscal_period = FALSE
+  fiscal_period = FALSE,
+  carry_forward = FALSE
 )
 }
 \arguments{
@@ -177,6 +178,16 @@ actual month end, February 28 in a common year. The result also gains
 \code{provenance$transformations$fiscal_period}. Defaults to \code{FALSE}, which
 returns exactly the columns and provenance this verb returned before the
 argument existed.}
+
+\item{carry_forward}{If \code{TRUE}, add two columns saying how much of each
+amount is an earlier year's figure that Census carried forward to fill a
+missing filing: \code{carried_forward} (\code{TRUE} where no part of the amount is
+from the survey year) and \code{share_earlier_years} (earlier years' share of
+the nominal amount, \code{NA} where the amount is 0). Both are \code{NA}, meaning
+unknown, for every survey year the corpus does not mark. It marks 2023 and
+2024, where about a fifth of rows are carried forward. Whatever this
+argument is, \code{notes} says so on each affected row and
+\code{provenance$carry_forward} counts them.}
 }
 \value{
 Tibble with columns \code{year}, \code{canonical_govid}, \code{gov_name},
@@ -185,7 +196,8 @@ optional \code{amt_per_capita_nominal}, optional \code{amt_per_capita_real},
 optional \code{pop_source}, \code{codes_included}, \code{aggregate_fallback}, \code{notes},
 \code{value_source} when \code{complete = TRUE}, and \code{fiscal_year_end},
 \code{fiscal_year_end_inferred}, \code{period_start}, \code{period_end} and
-\code{calendar_year} when \code{fiscal_period = TRUE}.
+\code{calendar_year} when \code{fiscal_period = TRUE}, and \code{carried_forward} and
+\code{share_earlier_years} when \code{carry_forward = TRUE}.
 }
 \description{
 Mirror of \code{\link[=cog_spending]{cog_spending()}} for revenue categories. One row per
