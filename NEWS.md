@@ -1,4 +1,4 @@
-# uscogdata (development version)
+# uscogdata 0.5.0
 
 ## Amounts Census carried forward from an earlier year are marked
 
