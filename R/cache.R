@@ -46,23 +46,38 @@
 }
 
 #' Make `dest` a verified copy of `src`. Returns NULL on success, or a
-#' one-line description of what went wrong. A download is written beside
-#' `dest` and moved into place only once its sha256 matches, so an
-#' unverified file is never left where a later session would read it.
+#' one-line description of what went wrong.
 #' @noRd
 .cache_one_table <- function(src, dest, sha, fetch) {
-  if (file.exists(dest) &&
-      digest::digest(dest, algo = "sha256", file = TRUE) == sha) {
-    return(NULL)
-  }
+  if (.matches_sha256(dest, sha)) return(NULL)
+  .fetch_verified(src, dest, sha, fetch)
+}
+
+#' TRUE where `path` exists and its sha256 is `sha`.
+#' @noRd
+.matches_sha256 <- function(path, sha) {
+  file.exists(path) &&
+    identical(digest::digest(path, algo = "sha256", file = TRUE), sha)
+}
+
+#' Fetch `src` to `dest`, replacing `dest` only with a verified file.
+#'
+#' Shared by the metadata cache and `cog_mirror()`. The file is written beside
+#' `dest` and moved into place once its sha256 matches, so a failed fetch
+#' leaves whatever was at `dest` before.
+#' @param sha Expected sha256, or `NULL` when the manifest records none, in
+#'   which case the file is moved into place unchecked.
+#' @return `NULL` on success, otherwise a one-line description of the problem.
+#' @noRd
+.fetch_verified <- function(src, dest, sha, fetch) {
   dir.create(dirname(dest), recursive = TRUE, showWarnings = FALSE)
   tmp <- paste0(dest, ".tmp.", Sys.getpid())
   on.exit(unlink(tmp), add = TRUE)
   err <- tryCatch({ fetch(src, tmp); NULL },
                   error = function(e) conditionMessage(e))
   if (!is.null(err)) return(sprintf("%s: %s", basename(dest), err))
-  if (!file.exists(tmp) ||
-      digest::digest(tmp, algo = "sha256", file = TRUE) != sha) {
+  if (!file.exists(tmp)) return(sprintf("%s was not written", basename(dest)))
+  if (!is.null(sha) && !.matches_sha256(tmp, sha)) {
     return(sprintf("%s did not match its sha256 in the manifest",
                    basename(dest)))
   }

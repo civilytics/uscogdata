@@ -29,7 +29,10 @@ rows where \code{status} is \code{"downloaded"} or \code{"cached"}.
 Downloads (or copies, for local-path fixture URLs) every file listed in
 the session's \code{manifest.json} into \code{dest}, preserving the relative path
 structure. Files already present with a matching SHA-256 hash are
-skipped unless \code{overwrite = TRUE}. The resulting directory can be
+skipped unless \code{overwrite = TRUE}. Every file listed in the manifest is
+checked against its SHA-256 before it is moved into place: a truncated or
+altered file stops the mirror with an error of class
+\code{uscogdata_mirror_failed} that names it. The resulting directory can be
 pointed at via \code{options(uscogdata.url = paste0(dest, "/"))} for offline
 analysis.
 }
