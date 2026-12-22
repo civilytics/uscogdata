@@ -106,16 +106,17 @@ mirrored**, session setup included.
 Two things the per-query rows hide:
 
 - **Opening the session is the single largest remote cost** — larger than any
-  one query. It fetches the manifest and registers 23 SQL views over HTTPS, and
+  one query. It fetches the manifest and registers 25 SQL views over HTTPS, and
   it lands on your first query, not on `library(uscogdata)`.
 - **The cost is network round-trips, not scanning.** A repeat query against
   partitions this session has already touched is ~1.5 s rather than ~4 s, and a
   full-history query costs ~7 s whether it runs first or last. What you are
   paying for is reaching each of the 56 yearly files over HTTPS the first time.
 
-Nothing is written to disk in remote mode: DuckDB fetches the parquet footer,
-works out which row groups it needs, and reads only those. Nothing is cached
-between sessions either, so every query goes back to the network — and a session
+The yearly data files are never written to disk in remote mode: DuckDB fetches
+the parquet footer, works out which row groups it needs, and reads only those.
+The spending and revenue data are not cached between sessions (only the manifest and small
+metadata tables are), so every query goes back to the network — and a session
 that issues many remote queries in quick succession can be rate-limited by the
 host (`HTTP Error: ... 429`). Both are further reasons to mirror for real work.
 
@@ -258,6 +259,22 @@ grid and labels every row with which it is, via `value_source`:
 | `not_reported` | sparse-source year (≥ FY2012), absent — unknown | `NA` |
 
 That `NA` is deliberate. Filling a modern absence with `0` would invent data.
+
+### Some 2023 and 2024 amounts are an earlier year's
+
+When a government does not file, Census can carry its last figure forward. In
+survey years 2023 and 2024 about a fifth of the corpus's rows are such
+estimates. `cog_spending()` and `cog_revenue()` say so in `notes`, and
+`cog_explain()` counts the rows. `carry_forward = TRUE` adds two columns:
+
+| column | meaning |
+|---|---|
+| `carried_forward` | `TRUE` when no part of the amount is from the survey year |
+| `share_earlier_years` | the earlier years' share of the amount, normally 0 to 1 |
+
+Both are `NA`, meaning unknown, for every other survey year: the corpus has no
+marker for them. Check these before reading a flat line from 2022 to 2024 as
+flat spending.
 
 ### Series breaks surface on their own
 

@@ -82,6 +82,9 @@ none was found.
 \code{S} are \code{source_adjusted}. A sum takes the weakest class among its items.
 \code{status_native} holds the distinct flags of the items, sorted and joined by
 \verb{;}. A flag outside the crosswalk stops the export with an error naming it.
+So does a common-functions category the corpus does not define, with an error
+of class \code{uscogdata_nss_unknown_category}. A government that does not report
+one of the ten is not an error.
 
 The Census Bureau labels the flags in the technical documentation shipped with
 each year's Individual Unit File, in the table "Imputation Type/Item Data
