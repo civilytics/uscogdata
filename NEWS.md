@@ -1,4 +1,4 @@
-# uscogdata (development version)
+# uscogdata 0.5.1
 
 ## Corpus schema version 8 is accepted
 
