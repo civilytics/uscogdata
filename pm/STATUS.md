@@ -7,7 +7,7 @@
 
 ## Where this stands
 
-Version 0.5.1 is released, on R-universe, and running in the public finance API. Results now say when an amount is an earlier year's figure that Census carried forward, which is about a fifth of survey year 2023 and 2024 rows. The package is ready for the next corpus, version 8, which is built and checked against 0.5.1 but not published yet. Civilytics Chat runs 0.5.0 on its beta and needs 0.5.1 before its data moves to version 8. How to total a territory when a government has no row is still set aside until the evidence is stronger (#85).
+Version 0.5.1 is released, on R-universe, and running in the public finance API and the Civilytics Chat beta. The newest corpus, version 8, is published, and the package and the API read it with every existing number unchanged. Results now say when an amount is an earlier year's figure that Census carried forward, which is about a fifth of survey year 2023 and 2024 rows. Civilytics Chat still uses version 7 data; moving it to version 8 is the next step there (Civilytics/cog_chat#299). How to total a territory when a government has no row is still set aside until the evidence is stronger (#85).
 
 ## Ready to work on next
 
@@ -28,9 +28,9 @@ Version 0.5.1 is released, on R-universe, and running in the public finance API.
 
 | Stream | Commits since | Open | Debt | Owes docs |
 |---|---|---|---|---|
-| Query verbs and results | 1 | 3 | 0 | **yes** |
-| Corpus, mirror, provenance | 1 | 6 | 0 | no |
-| Vignettes and guides | 3 | 0 | 0 | no |
+| Query verbs and results | 0 | 3 | 0 | no |
+| Corpus, mirror, provenance | 0 | 6 | 0 | no |
+| Vignettes and guides | 0 | 0 | 0 | no |
 
 ## CI
 
@@ -42,8 +42,8 @@ Version 0.5.1 is released, on R-universe, and running in the public finance API.
 
 _Nothing blocks anything else, so there is no graph to draw._
 
-- Marker: `1e1689b9` (2026-12-22)
-- Commits since: 4
+- Marker: `1f31c0d7` (2026-12-23)
+- Commits since: 1
 - Open issues: 9
 
 </details>

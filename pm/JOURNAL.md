@@ -13,6 +13,12 @@ file carries the reasoning and the pointers.
 
 ---
 
+## 2026-12-23 · corpus · corpus version 8 published and read by 0.5.1; GitHub checks no longer run on macOS
+
+**Why:** The last entry was written before version 8 went out; Jared then approved publishing it, and the package and the finance API both read it with version 7's numbers unchanged. GitHub had no macOS machine free for 12 of the last 40 runs and marked each whole run failed, so a red mark said nothing about the code; R-universe still checks each release on macOS.
+**Obligates:** Civilytics/cog_chat#299 (the chat app now runs 0.5.1, but its corpus is still version 7)
+**Refs:** f13525d, Civilytics/fbi_cde 5976502, corpus build d69bc56, Civilytics/cog_chat PR #310; roborev 13095 closed
+
 ## 2026-12-22 · corpus, api · 0.5.0 and 0.5.1 released and live in the finance API; schema version 8 accepted
 
 **Why:** The next corpus adds a column, and every earlier release stops on it with an error, so the reader had to be released and deployed before that corpus could be published. The first real version 8 build (f722d7e) opened in 0.5.1 with every existing number unchanged from version 7.
