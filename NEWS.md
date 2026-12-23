@@ -1,3 +1,15 @@
+# uscogdata (development version)
+
+## Corpus schema version 8 is accepted
+
+The next corpus adds one column to the long table, `gov_imputed`: Census's flag for a
+government whose finance data it imputed, FY2002 to FY2011. Earlier releases, 0.5.0
+included, stop on that corpus with a schema version error. No function returns the new
+column, and no result changes. A query on the `long` view can read it (#115).
+
+With `complete = TRUE`, `provenance$completion$absence_means` now lists its years in order.
+The order could differ from one call to the next.
+
 # uscogdata 0.5.0
 
 ## Amounts Census carried forward from an earlier year are marked

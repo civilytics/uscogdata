@@ -160,7 +160,12 @@
 #' year, matching canonical_fips_xwalk) rather than as-of-year; as-of-year
 #' moved to the *_asof columns. This package's own geography always came from
 #' the xwalk (already present-based), so behaviour is unchanged.
-.validate_schema <- function(manifest, supported = c(4L, 5L, 6L, 7L)) {
+#'
+#' v7 and v8 each append one column to the long table: `data_year`, then
+#' `gov_imputed`, Census's flag for a whole government whose figures it
+#' imputed, FY2002-FY2011 (#115). No verb reads `gov_imputed`; a query on the
+#' `long` view can.
+.validate_schema <- function(manifest, supported = 4:8) {
   if (!manifest$schema_version %in% supported) {
     cli::cli_abort(c(
       "Corpus schema version mismatch.",

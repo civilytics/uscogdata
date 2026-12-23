@@ -29,7 +29,7 @@ cog_open <- function(url = .resolve_url(),
   DBI::dbExecute(con, "SET enable_http_metadata_cache = true")
 
   manifest <- .fetch_or_cache_manifest(url, cache_dir)
-  .validate_schema(manifest, supported = c(4L, 5L, 6L, 7L))
+  .validate_schema(manifest)
   .validate_scope(manifest)
 
   meta_url <- .cache_metadata_tables(url, manifest, cache_dir)
