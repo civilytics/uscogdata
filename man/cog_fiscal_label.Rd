@@ -43,9 +43,10 @@ borrowing year's own survey-year rule. \code{year_end_source} and
 Most of survey year 1993 has no year end in the Census file. For it, the
 corpus publishes which governments have the same valid year end in 1992 and
 1994, and \code{neighbors_agree} is \code{TRUE} for those borrowed rows and \code{FALSE}
-for the other borrowed rows of that year. It is \code{NA} wherever the corpus
-does not say: other survey years, rows that are not borrowed, and a corpus
-published before 2026-12-14.
+for the other borrowed rows of that year. \code{FALSE} means the corpus does not
+list the two years as agreeing: they may differ, or one of them may have no
+valid year end. It is \code{NA} for other survey years, rows that are not
+borrowed, and a corpus published before 2026-12-14.
 
 \code{period_start} and \code{period_end} here are therefore display periods and may
 rest on a borrowed year end. \code{\link[=cog_fiscal_periods]{cog_fiscal_periods()}} and the

@@ -703,9 +703,10 @@ cog_survey_year <- function(govid, date) {
 #' Most of survey year 1993 has no year end in the Census file. For it, the
 #' corpus publishes which governments have the same valid year end in 1992 and
 #' 1994, and `neighbors_agree` is `TRUE` for those borrowed rows and `FALSE`
-#' for the other borrowed rows of that year. It is `NA` wherever the corpus
-#' does not say: other survey years, rows that are not borrowed, and a corpus
-#' published before 2026-12-14.
+#' for the other borrowed rows of that year. `FALSE` means the corpus does not
+#' list the two years as agreeing: they may differ, or one of them may have no
+#' valid year end. It is `NA` for other survey years, rows that are not
+#' borrowed, and a corpus published before 2026-12-14.
 #'
 #' `period_start` and `period_end` here are therefore display periods and may
 #' rest on a borrowed year end. [cog_fiscal_periods()] and the

@@ -81,7 +81,7 @@ testthat::test_local()    # same, used by CI
 
 The fixture is at `inst/extdata/fixture_corpus/`: survey years 2011, 2012, 2019 and 2020,
 all 50 states. It has no FY2023 or FY2024 rows; `with_estimate_tables_corpus()` in
-`helper-fixture.R` builds a small corpus that does.
+`helper-fixture.R` builds a small corpus with FY2023 rows, but none for FY2024.
 
 `tests/testthat/setup.R` sets `USCOGDATA_URL` to the bundled fixture automatically.
 `helper-fixture.R` provides `skip_if_no_corpus()`, `fixture_corpus_path()`,
