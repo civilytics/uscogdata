@@ -5,6 +5,10 @@
 # platform variance -- while having never been checked on Windows or macOS.
 # A large share of the audience is on Windows.
 #
+# macOS is not in this matrix. GitHub often had no macOS machine free, and the
+# whole run was then marked failed without the job starting (12 of 40 runs to
+# 2026-12-23). R-universe builds and checks every release on macOS.
+#
 # Gitea reads .gitea/workflows and GitHub reads .github/workflows, so this
 # file is inert on the canonical repo and coexists with the Gitea CI that
 # remains authoritative for deploys.
@@ -30,7 +34,6 @@ jobs:
       fail-fast: false
       matrix:
         config:
-          - {os: macos-latest,   r: 'release'}
           - {os: windows-latest, r: 'release'}
           - {os: ubuntu-latest,  r: 'devel', http-user-agent: 'release'}
           - {os: ubuntu-latest,  r: 'release'}
