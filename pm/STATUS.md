@@ -7,7 +7,7 @@
 
 ## Where this stands
 
-Results now say when an amount is an earlier year's figure that Census carried forward, which is about a fifth of survey year 2023 and 2024 rows. A security problem is fixed: R code placed in a government ID could run. Mirrored files are checked before they are kept, and each corpus build has its own cache. None of this is in a tagged release yet, and Civilytics Chat won't show it until its pin moves (Civilytics/cog_chat#298). How to total a territory when a government has no row is set aside until the evidence is stronger (#85).
+Version 0.5.1 is released, on R-universe, and running in the public finance API. Results now say when an amount is an earlier year's figure that Census carried forward, which is about a fifth of survey year 2023 and 2024 rows. The package is ready for the next corpus, version 8, which is built and checked against 0.5.1 but not published yet. Civilytics Chat runs 0.5.0 on its beta and needs 0.5.1 before its data moves to version 8. How to total a territory when a government has no row is still set aside until the evidence is stronger (#85).
 
 ## Ready to work on next
 
@@ -28,9 +28,9 @@ Results now say when an amount is an earlier year's figure that Census carried f
 
 | Stream | Commits since | Open | Debt | Owes docs |
 |---|---|---|---|---|
-| Query verbs and results | 6 | 3 | 0 | no |
-| Corpus, mirror, provenance | 6 | 6 | 0 | no |
-| Vignettes and guides | 4 | 0 | 0 | no |
+| Query verbs and results | 1 | 3 | 0 | **yes** |
+| Corpus, mirror, provenance | 1 | 6 | 0 | no |
+| Vignettes and guides | 3 | 0 | 0 | no |
 
 ## CI
 
@@ -42,8 +42,8 @@ Results now say when an amount is an earlier year's figure that Census carried f
 
 _Nothing blocks anything else, so there is no graph to draw._
 
-- Marker: `406088cd` (2026-12-10)
-- Commits since: 10
+- Marker: `1e1689b9` (2026-12-22)
+- Commits since: 4
 - Open issues: 9
 
 </details>

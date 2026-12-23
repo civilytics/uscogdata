@@ -13,6 +13,12 @@ file carries the reasoning and the pointers.
 
 ---
 
+## 2026-12-22 · corpus, api · 0.5.0 and 0.5.1 released and live in the finance API; schema version 8 accepted
+
+**Why:** The next corpus adds a column, and every earlier release stops on it with an error, so the reader had to be released and deployed before that corpus could be published. The first real version 8 build (f722d7e) opened in 0.5.1 with every existing number unchanged from version 7.
+**Obligates:** Civilytics/cog_chat#299 (the chat app needs 0.5.1 before its corpus moves to version 8)
+**Refs:** #115, PR #116 (16bb7b9), v0.5.0 (b1727c9), v0.5.1 (04c49b1), Civilytics/cog-api PRs #83 and #84; roborev 13030, 13032, 7704 closed
+
 ## 2026-12-22 · api, corpus · carried-forward amounts marked; nine issues closed; code in a govid no longer runs
 
 **Why:** About a fifth of survey year 2023 and 2024 rows are an earlier year's figure standing in for a missing filing, and no result said so. Review also found that R code in an unknown govid ran when the message printed. A missing row's meaning from 2012 on turned out to be our inference, not Census's, so #85 waits for a fuller analysis.
