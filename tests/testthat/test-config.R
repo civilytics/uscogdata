@@ -98,9 +98,8 @@ test_that("DESCRIPTION carries release metadata", {
   expect_match(d[1, "Authors@R"], "0000-0003-0005-9478", fixed = TRUE)
   expect_match(d[1, "Authors@R"], "Civilytics Consulting LLC", fixed = TRUE)
 
-  # The gate in .validate_schema() accepts up to 7 and the published corpus
-  # IS 7; DESCRIPTION must not claim otherwise.
-  expect_equal(as.integer(d[1, "MaxCorpusSchema"]), 7L)
+  # DESCRIPTION must name the newest version .validate_schema() accepts.
+  expect_equal(as.integer(d[1, "MaxCorpusSchema"]), 8L)
 
   # Authors@R must actually parse -- a malformed person() call is only
   # caught at citation()/build time otherwise.

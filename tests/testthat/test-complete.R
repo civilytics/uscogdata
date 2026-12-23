@@ -142,6 +142,23 @@ test_that("cog_revenue() completes on its own flow", {
   })
 })
 
+test_that("the absence rules are in year order, whatever order the rows arrive in", {
+  skip_if_no_corpus()
+  grid_sql <- uscogdata:::.completion_grid_sql
+  local_mocked_bindings(
+    .completion_grid_sql = function(...) {
+      sprintf("SELECT * FROM (%s) ORDER BY year DESC", grid_sql(...))
+    }
+  )
+  with_fixture_corpus({
+    r <- cog_spending("121011212191", c(2011L, 2012L, 2019L), "Police", complete = TRUE)
+    rules <- attr(r, "provenance")$completion$absence_means
+    expect_equal(names(rules), c("2011", "2012", "2019"))
+    expect_equal(rules$`2011`, "census_zero")
+    expect_equal(rules$`2019`, "not_reported")
+  })
+})
+
 test_that("provenance records the completion and its absence rule", {
   skip_if_no_corpus()
   with_fixture_corpus({

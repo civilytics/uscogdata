@@ -85,6 +85,39 @@ with_doctored_schema_version <- function(version, code) {
   force(code)
 }
 
+# Copy the bundled fixture to a temp dir as a schema 8 corpus: `gov_imputed`
+# added as the last column of every long partition, then run `code` against it.
+# As in the pipeline, the flag is 0 or 1 for FY2002-FY2011 and NULL in every
+# other year. Which governments are 1 is made up.
+with_schema_8_corpus <- function(code) {
+  tmp <- withr::local_tempdir()
+  file.copy(list.files(fixture_corpus_path(), full.names = TRUE), tmp, recursive = TRUE)
+  lit <- uscogdata:::.sql_lit_chr
+  con <- DBI::dbConnect(duckdb::duckdb())
+  for (part in list.files(file.path(tmp, "data", "long"), "[.]parquet$",
+                          recursive = TRUE, full.names = TRUE)) {
+    year <- as.integer(sub(".*year=([0-9]{4}).*", "\\1", part))
+    flag <- if (year %in% 2002:2011) "(type = 0)::INTEGER" else "NULL::INTEGER"
+    DBI::dbExecute(con, sprintf(
+      "COPY (SELECT *, %s AS gov_imputed
+             FROM read_parquet(%s, hive_partitioning = false))
+       TO %s (FORMAT PARQUET)",
+      flag, lit(part), lit(paste0(part, ".new"))))
+    file.rename(paste0(part, ".new"), part)
+  }
+  DBI::dbDisconnect(con, shutdown = TRUE)
+
+  manifest_path <- file.path(tmp, "manifest.json")
+  m <- jsonlite::fromJSON(manifest_path, simplifyVector = FALSE)
+  m$schema_version <- 8L
+  writeLines(jsonlite::toJSON(m, auto_unbox = TRUE, null = "null"), manifest_path)
+
+  withr::local_envvar(USCOGDATA_URL = paste0(tmp, "/"))
+  uscogdata:::cog_close()
+  on.exit(uscogdata:::cog_close(), add = TRUE)
+  force(code)
+}
+
 # Copy the bundled fixture to a temp dir with representation.parquet and
 # code_set.parquet removed (and dropped from the manifest's metadata list),
 # then run `code` against it. Models a corpus published BEFORE sparsification:

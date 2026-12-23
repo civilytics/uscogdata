@@ -116,7 +116,7 @@ test_that("cog_manifest returns the active session's parsed manifest", {
   })
 })
 
-test_that(".validate_schema accepts schema_version 4 through 7, rejects others", {
+test_that(".validate_schema accepts schema_version 4 through 8, rejects others", {
   expect_silent(uscogdata:::.validate_schema(list(schema_version = 4L)))
   expect_silent(uscogdata:::.validate_schema(list(schema_version = 5L)))
   # v6 = FIPS geography harmonization (2026-07-22): _code -> _asof rename +
@@ -131,17 +131,59 @@ test_that(".validate_schema accepts schema_version 4 through 7, rejects others",
   # allow-list -- cog_spending()/cog_balances() return correctly for FY2024 AND
   # for FY2012, so the new column is inert here.
   expect_silent(uscogdata:::.validate_schema(list(schema_version = 7L)))
+  # v8 = `gov_imputed` appended as column 30 (#115). The next test reads a
+  # corpus that has the column.
+  expect_silent(uscogdata:::.validate_schema(list(schema_version = 8L)))
   expect_error(
     uscogdata:::.validate_schema(list(schema_version = 3L)),
     "schema_version"
   )
   # The upper bound still has to be ENFORCED, not just moved. Without this the
   # test would no longer prove that an unknown future schema is refused, and a
-  # v8 corpus with a genuinely breaking change would sail through.
+  # v9 corpus with a genuinely breaking change would sail through.
   expect_error(
-    uscogdata:::.validate_schema(list(schema_version = 8L)),
+    uscogdata:::.validate_schema(list(schema_version = 9L)),
     "schema_version"
   )
+})
+
+test_that("a schema 8 corpus opens and gives the same results as schema 7 (#115)", {
+  skip_if_no_corpus()
+  ids <- c("121011212191", "130000226087")
+  years <- c(2011L, 2012L, 2019L, 2020L)
+  results <- function() {
+    list(
+      spending = cog_spending(ids, years, adjust_to_year = 2020L, per_capita = TRUE),
+      raw      = cog_spending(ids, years, basis = "raw"),
+      revenue  = cog_revenue(ids, years, complete = TRUE),
+      balances = cog_balances(ids, years),
+      rollup   = cog_geographic_rollup(list(county = ids[1], state = ids[2]), "Police", years),
+      periods  = cog_fiscal_periods(ids, years)
+    )
+  }
+  # Only the manifest's own version may differ between the two corpora.
+  drop_version <- function(r) {
+    prov <- attr(r, "provenance")
+    prov$manifest$schema_version <- NULL
+    attr(r, "provenance") <- prov
+    r
+  }
+
+  before <- with_fixture_corpus(results())
+  after <- with_schema_8_corpus({
+    con <- cog_open()
+    expect_equal(as.integer(cog_manifest()$schema_version), 8L)
+    # The column is really there, so the comparison below is not vacuous.
+    flags <- DBI::dbGetQuery(con, "SELECT year, count(gov_imputed) AS n,
+                                   count(DISTINCT gov_imputed) AS v
+                                   FROM long GROUP BY year ORDER BY year")
+    expect_equal(flags$n > 0, c(TRUE, FALSE, FALSE, FALSE))
+    expect_equal(as.integer(flags$v[1]), 2L)
+    results()
+  })
+
+  expect_true(all(vapply(before, nrow, integer(1)) > 0L))
+  expect_equal(lapply(after, drop_version), lapply(before, drop_version))
 })
 
 test_that("cog_open succeeds against a doctored schema_version 4 corpus (dual-accept)", {

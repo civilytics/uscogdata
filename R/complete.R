@@ -138,6 +138,7 @@
   }
 
   rules <- unique(grid[, c("year", "absence_means")])
+  rules <- rules[order(rules$year), ]
   attr(result, ".completion") <- list(
     applied = TRUE,
     rows_filled = nrow(missing),
